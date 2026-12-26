@@ -1,5 +1,13 @@
 # Changelog
 
+### [7.33] - 2026-12-26
+
+**CPU Only Mode.** New Settings toggle (`#switch-cpu-only`) above Auto Start & End Shift.
+
+- Stored as `cpuOnly` in `ps9_preferences` (already in `BACKUP_KEYS`, so backup/restore carries it); `config.cpuOnly`, default `false`. `loadPreferences()` / `savePreferences()` read and write it; `toggleSwitch('cpu-only')` sets it.
+- `openArrivalModal()` only: with it on, the Wally/CPU selector (`#onboard-type-selector`, id added) is hidden, `setType('CPU')` is used instead of `setType('Wally')`, and focus goes to `#input-trailer-id`.
+- Nothing else reads the flag. Completion, stats, the Wally/CPU split, demo mode and the webhook payload are unchanged; Wallies already on doors keep working.
+
 ### [7.32] - 2026-12-26
 
 **CPU trailer prefix chips on the Onboard modal.** A row of buttons above Trailer Number: `MTRZ PIFZ MRLZ MEQZ PTLZ PRTZ MUPZ MLNZ CATZ PCAZ POTZ PTRZ MECZ EMHU`, in order of frequency. The list comes from the CPU rows in the tracker sheet: of 1,449 CPU rows, about half carry a prefix, and these 14 are every prefix seen at least 7 times (the rest are one-offs or typos).

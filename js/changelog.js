@@ -2,6 +2,12 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.33:
+- New: CPU Only Mode in Settings. When it's on, tapping a door to onboard
+  goes straight to the CPU form and the Wally / CPU picker is hidden.
+  Nothing else changes: counts, completions, logs and the sheet work the
+  same. Turn it off to get the Wally option back.
+
 v7.32:
 - New: CPU trailer prefix buttons. When onboarding a CPU, tap MTRZ, PIFZ,
   MRLZ and the rest above the Trailer Number box to fill in the letters,
