@@ -9,7 +9,7 @@
         'ps9_checklist','ps9_pph_log','ps9_preferences','ps9_roster_flags','ps9_shift_schedule','ps9_shift_start','ps9_shift_meta','ps9_auto_shift',
         'ps9_shift_state','ps9_shift_end_time','ps9_last_sort_start','ps9_is_first_onboard',
         'ps9_attribution_config_v2','ps9_roster_v7','ps9_roster_v708','ps9_roster_v714','ps9_roster_v715','ps9_roster_v717','ps9_roster_v729','ps9_schedule_v718',
-        'ps9_webhook_queue','ps9_webhook_failed',
+        'ps9_webhook_queue','ps9_webhook_failed','ps9_cpu_seen',
         'ps9_v3','ps9_v4'];
     const BACKUP_FORMAT=1;
     function buildBackup(){

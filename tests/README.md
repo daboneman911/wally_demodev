@@ -46,7 +46,7 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_cut_hours` | Cutting stops the clock without discarding hours |
 | `test_cut_edit` | Editing a cut employee's start and end times |
 | `test_uncut` / `test_reinstate_hours` | Reinstating resumes from hours already banked |
-| `test_cpu_prefix` | CPU prefix chips fill, swap and highlight the trailer prefix; ID saved with it |
+| `test_cpu_suggest` | CPU suggestion bar: trailer prefixes and account numbers predicted while typing, learned from use |
 | `test_cpu_only_mode` | CPU Only Mode opens onboarding on CPU with the Wally option hidden, and persists |
 | `test_grace` | Grace window anchored to the shift-start minute, not `:00` |
 | `test_shift_meter` | Start pill transforms into the live hours/PPH meter |
