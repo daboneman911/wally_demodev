@@ -1,5 +1,14 @@
 # Changelog
 
+### [7.32] - 2026-12-26
+
+**CPU trailer prefix chips on the Onboard modal.** A row of buttons above Trailer Number: `MTRZ PIFZ MRLZ MEQZ PTLZ PRTZ MUPZ MLNZ CATZ PCAZ POTZ PTRZ MECZ EMHU`, in order of frequency. The list comes from the CPU rows in the tracker sheet: of 1,449 CPU rows, about half carry a prefix, and these 14 are every prefix seen at least 7 times (the rest are one-offs or typos).
+
+- `CPU_PREFIXES`, `renderCpuPrefixChips()`, `applyCpuPrefix()`, `syncCpuPrefixChips()` in `js/doors.js`. Chips render each time `openArrivalModal()` clears the field.
+- A tap replaces any leading letters already in the field (`PIFZ123` -> `MTRZ123`), keeps the digits, focuses the field with the caret at the end, and sets `inputmode="numeric"` so the number pad comes up. Clearing the letters removes `inputmode` again, so a full ID can still be typed.
+- The chip matching the field's current letters is highlighted, whether it was tapped or typed.
+- No change to what is stored or sent: the ID is still the field's text.
+
 ### Tests - 2026-11-27
 
 **No app change.** `test_dop_port` failed most runs (1 pass in 6, the same on 7.30 and 7.31) with `#ht-dop9` blocked by `#ht-toast`. Each plan check ended with N+4 people on the board, which is OVER. If the Hours tick ran before the next click, it raised the Over-DOP toast, which by design stays over the plan buttons until it is dismissed. The check now clears the board before it returns. 5/5 runs pass.
