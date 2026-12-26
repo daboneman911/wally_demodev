@@ -2,6 +2,12 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.32:
+- New: CPU trailer prefix buttons. When onboarding a CPU, tap MTRZ, PIFZ,
+  MRLZ and the rest above the Trailer Number box to fill in the letters,
+  then type the number on the number pad. Tapping a different prefix swaps
+  it; you can still type the whole thing by hand.
+
 v7.31:
 - Behind the scenes: the app is now split into separate files instead of
   one large one. Nothing you see or use has changed, and it still works

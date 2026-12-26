@@ -14,7 +14,7 @@
 // VERSION here would leave every phone running the old cached build, so the two move
 // together -- see the release checklist in CHANGELOG.md.
 
-const VERSION = '7.31';
+const VERSION = '7.32';
 const CACHE = 'wally-' + VERSION;
 
 // A launch asks for './' or './index.html' depending on how it was opened, so both
