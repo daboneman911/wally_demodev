@@ -2,6 +2,16 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.34:
+- Change: the rows of CPU prefix buttons are gone. Instead, up to three
+  suggestions show under Trailer Number as you type, like predictive text:
+  type M and you get MTRZ, MRLZ, MEQZ. Tap one and the number pad comes up
+  for the digits. Once the prefix is done, the suggestions go away.
+- New: the same for Account Number. Start typing and the most used matching
+  accounts show up (about 200 from the sheet). Tap one to fill it in.
+- The phone learns: prefixes and accounts you save move up the list, and
+  new ones get added. Manual Add has the same suggestions.
+
 v7.33:
 - New: CPU Only Mode in Settings. When it's on, tapping a door to onboard
   goes straight to the CPU form and the Wally / CPU picker is hidden.

@@ -46,8 +46,7 @@ with sync_playwright() as p:
     foc = pg.evaluate("()=>document.activeElement&&document.activeElement.id")
     print(f'focused: {foc}'); ok &= foc == 'input-trailer-id'
 
-    pg.click('#cpu-prefix-chips [data-prefix="MTRZ"]')
-    pg.type('#input-trailer-id', '561234')
+    pg.type('#input-trailer-id', 'MTRZ561234')
     pg.click('#btn-start-unload')
     pg.wait_for_timeout(300)
     saved = pg.evaluate("(d)=>({id:doors[d].id,type:doors[d].type,status:doors[d].status})", door)

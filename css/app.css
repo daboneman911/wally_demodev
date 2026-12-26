@@ -300,10 +300,11 @@
         .note-tag-chip{padding:8px 14px;border-radius:20px;font-size:13px;font-weight:700;background:#fff;color:var(--text-sub);cursor:pointer;border:1.5px solid var(--border);transition:all 0.15s;user-select:none;-webkit-user-select:none}
         .note-tag-chip.selected{background:var(--text-main);color:white;border-color:var(--text-main)}
         .note-tag-chip:active{transform:scale(0.95)}
-        .cpu-prefix-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-        .cpu-prefix-chip{padding:6px 10px;border-radius:16px;font-size:12px;font-weight:700;letter-spacing:0.3px;background:#fff;color:var(--text-sub);border:1.5px solid var(--border);cursor:pointer;font-family:inherit;user-select:none;-webkit-user-select:none}
-        .cpu-prefix-chip.selected{background:var(--accent-blue);color:#fff;border-color:var(--accent-blue)}
-        .cpu-prefix-chip:active{transform:scale(0.95)}
+        .cpu-suggest{display:none;gap:6px;margin:-4px 0 10px;overflow-x:auto;scrollbar-width:none}
+        .cpu-suggest.show{display:flex}
+        .cpu-suggest::-webkit-scrollbar{display:none}
+        .cpu-suggest-opt{flex:1 1 0;min-width:0;padding:9px 6px;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.4px;background:var(--accent-blue-bg);color:var(--accent-blue);border:none;cursor:pointer;font-family:inherit;user-select:none;-webkit-user-select:none;white-space:nowrap}
+        .cpu-suggest-opt:active{transform:scale(0.96)}
         .note-tag-inline{background:var(--text-main);color:white;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;letter-spacing:0.3px}
         .note-tags-display{display:flex;flex-wrap:wrap;gap:4px}
         .note-editor-wally-id{font-size:26px;font-weight:900;color:var(--text-main);letter-spacing:-1px;margin-bottom:4px}

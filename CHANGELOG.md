@@ -1,5 +1,17 @@
 # Changelog
 
+### [7.34] - 2026-12-26
+
+**Predictive suggestion bar for CPU trailer prefixes and account numbers.** It replaces the 7.32 chip rows, which were three rows of 14 buttons shown all the time.
+
+- New `js/cpu-data.js` (added to `APP_FILES` and loaded before `doors.js`): `CPU_PREFIX_COUNTS` (19 four-letter prefixes seen 3+ times as `XXXX` + 5-6 digits) and `CPU_ACCOUNT_COUNTS` (197 accounts seen 2+ times, covering 1,251 of 1,449 CPU rows), with counts from the tracker sheet's CPU rows, Mar-Dec 2026.
+- `attachCpuSuggest()` adds a `.cpu-suggest` bar after `#input-trailer-id`, `#input-account-id`, `#manual-trailer-id` and `#manual-account-id`, and turns off autocomplete, autocorrect and spellcheck on them. At most 3 options, ranked by score.
+- Trailer: an empty field or digits only shows the top 3 prefixes, which are prepended. Leading letters filter by `startsWith`. A known prefix, or letters followed by digits, hides the bar. A pick keeps the digits and sets `inputmode="numeric"` (blur and refocus, so iOS swaps the keyboard).
+- Account: hidden when empty. `startsWith` matches come first, then `includes` from 2 characters. Hidden on an exact match that nothing extends.
+- Learning: new `ps9_cpu_seen` `{prefixes, accounts}` is bumped by `rememberCpuEntry()` on a CPU onboard and on a CPU Manual Add. Score = sheet count + 3 × local count. The key is in `BACKUP_KEYS` and is not in `RESET_CLEARS`.
+- Option buttons `preventDefault` on `mousedown`, so a tap doesn't blur the field.
+- Removed the unused `saved-accounts-datalist` (it was never filled) and the 7.32 chip code. `test_cpu_prefix` is replaced by `test_cpu_suggest`.
+
 ### [7.33] - 2026-12-26
 
 **CPU Only Mode.** New Settings toggle (`#switch-cpu-only`) above Auto Start & End Shift.
