@@ -15,6 +15,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append(f'{m.type}: {m.text}') if m.type == 'error' else None)
+    pg.route("https://script.google.com/**", lambda r: r.abort())  # never write to the real sheet
     pg.goto(f'http://localhost:{PORT}/index.html')
     pg.wait_for_selector('text=Home', timeout=10000)
     pg.evaluate("()=>{window.maybePromptStartShift=()=>{};config.shareOnComplete=false;navigator.share=undefined;}")

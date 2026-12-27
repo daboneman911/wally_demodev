@@ -81,7 +81,6 @@
         if(byId('tab-logs').classList.contains('active'))renderLogs();
         renderDashboard()}
     function sendNoteWebhook(wallyId,action,entry){
-        if(config.noWebhook)return;
         const e=entry||getNoteObj(wallyId);
         queuePayload({dataType:'NOTE',wallyId,tags:e?e.tags:[],text:e?e.text||'':'',action,timestamp:Date.now(),dateKey:dateKeyFromTs(Date.now())});
         processWebhookQueue()}

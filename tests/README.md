@@ -46,6 +46,8 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_cut_hours` | Cutting stops the clock without discarding hours |
 | `test_cut_edit` | Editing a cut employee's start and end times |
 | `test_uncut` / `test_reinstate_hours` | Reinstating resumes from hours already banked |
+| `test_no_sheet_writes` | Under automation nothing is ever POSTed to the real Apps Script sheet |
+| `test_no_demo` | Demo mode removed; old 'demo' state boots idle; a real shift runs clean |
 | `test_no_active_tab` | Active tab removed; dashboard door detail still assigns, notes, edits and finishes |
 | `test_cpu_suggest` | CPU suggestion bar: trailer prefixes and account numbers predicted while typing, learned from use |
 | `test_cpu_only_mode` | CPU Only Mode opens onboarding on CPU with the Wally option hidden, and persists |

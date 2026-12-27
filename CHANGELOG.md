@@ -1,5 +1,28 @@
 # Changelog
 
+### [7.36] - 2026-12-26
+
+**Demo mode removed.**
+
+- `index.html`: removed the `#sec-demo` Settings section (8 controls plus the Auto-Onboard button) and `#demo-banner`.
+- `js/core.js`: removed `demoActive`, and the `config` keys `replenish`, `randomHistory`, `doorCount`, `mixedTypes`, `demoType`, `simulateWindow`, `autoComplete` and `noWebhook`.
+- `js/settings.js`: removed `updateDemoBanner`, `stepDoor`, `setDemoType`, `startDemo` and `randomArrival`, and the demo branches of `toggleSwitch`.
+- `js/shift.js`: removed `startDemoShift()`, the `'demo'` shift state (the "End Demo" nameplate and the `.demo` meter style), and the demo reset in `confirmEndShift()`. `loadShiftState()` now accepts only `'live'`, so a stored `'demo'` loads as `idle`.
+- `SHIFT_END` no longer sends `isDemo`. `Code.gs` is unchanged: its "Is Demo" column reads a missing value as "No".
+- Behaviour that only demo used to change is now unconditional:
+  - completion shares are never suppressed;
+  - Revert follows its 2-minute limit (`revertLog` and the log row button);
+  - the grace-window check is `attributionConfig` only;
+  - webhook and note sends are never suppressed (`config.noWebhook` is gone);
+  - auto shift no longer checks for demo;
+  - the Hours tab only looks for `'live'`.
+- `css/app.css`: removed `.demo-banner`, `@keyframes demo-flash`, `.shift-meter.demo` with `meter-glow-demo`, and `.stepper*` / `.segment-*`, which only the demo section used.
+
+**Tests no longer write to the real sheet.** The four tests added in 7.32-7.35 (`test_cpu_only_mode`, `test_cpu_suggest`, `test_no_active_tab`, `test_no_demo`), and older ones such as the NEW_SHIFT path of `test_reset_backup`, posted to the live Apps Script URL. Those runs on 2026-12-26 left 81 test rows in wally_tracker_FINAL. Two fixes:
+- `js/core.js`: under `navigator.webdriver` only, `window.fetch` rejects any URL on `script.google.com` / `script.googleusercontent.com` as a transport failure, so the record stays queued. Real phones never set `navigator.webdriver`. Tests that stub `window.fetch` themselves (`test_webhook_queue`) replace the wrapper and are unaffected.
+- The four new tests also `route()`-abort the sheet, the same as the older onboarding tests.
+- New `test_no_sheet_writes` checks that no request reaches the sheet even without `route()`.
+
 ### [7.35] - 2026-12-26
 
 **Active tab removed.** The owner reads active doors from the dashboard. Every action the tab had (Edit/Assign, Finish, Note) is also in the dashboard's door detail modal (`openActiveDetails`), which adds Move and View History, so no feature goes away.

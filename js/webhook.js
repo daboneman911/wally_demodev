@@ -22,7 +22,6 @@
     // attemptWebhook: used for pre-built payloads (PPH uploads, direct calls)
     function attemptWebhook(payload){queuePayload(payload);processWebhookQueue();}
     function queuePayload(payload){
-        if(config.noWebhook){console.log('[Webhook suppressed - demo mode]',payload);return;}
         let queue=[];
         try{queue=JSON.parse(localStorage.getItem('ps9_webhook_queue')||'[]');}catch(e){}
         // When a completion arrives, remove any pending start/update for the same

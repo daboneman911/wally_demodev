@@ -37,7 +37,6 @@
 <body>
 <div id="save-toast" class="save-toast"><i class="ph ph-check-circle" style="color:var(--accent-green);font-size:16px;"></i><span>Saved</span></div>
 <div class="status-bar-tray">
-    <div id="demo-banner" class="demo-banner"><i class="ph ph-flask"></i><span>DEMO MODE</span></div>
     <div id="sync-badge" class="sync-badge"><i class="ph ph-arrows-clockwise"></i><span id="sync-badge-text">Syncing...</span></div>
 </div>
 <div class="app-container">
@@ -167,28 +166,6 @@
                     </div>
                 </div>
                 <div class="settings-group" id="team-management-list"><div style="padding:15px 0;color:var(--text-muted);text-align:center;">No saved team members</div></div>
-            </div>
-
-            <!-- DEMO -->
-            <button class="settings-collapse-btn" aria-expanded="false" onclick="toggleSection('sec-demo')">
-                <span><i class="ph ph-flask" style="margin-right:8px;"></i>Demo</span>
-                <i class="ph ph-caret-down" id="caret-sec-demo"></i>
-            </button>
-            <div id="sec-demo" class="settings-section-body">
-                <div class="settings-group">
-                    <div class="settings-row"><span class="settings-label">Demo Mode</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Demo Mode" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('demo-mode')" id="switch-demo-mode" onclick="toggleSwitch('demo-mode')"></div></div>
-                    <div class="settings-row"><span class="settings-label">Simulate Grace Period</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Simulate Grace Period" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('sim-window')" id="switch-sim-window" onclick="toggleSwitch('sim-window')"></div></div>
-                    <div class="settings-row"><span class="settings-label">Generate Random History</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Generate Random History" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('demo-random')" id="switch-demo-random" onclick="toggleSwitch('demo-random')"></div></div>
-                    <div class="settings-row"><span class="settings-label">Auto-Replenish Bays</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Auto-Replenish Bays" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('demo-replenish')" id="switch-demo-replenish" onclick="toggleSwitch('demo-replenish')"></div></div>
-                    <div class="settings-row"><span class="settings-label">Auto-Complete (15s)</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Auto-Complete (15s)" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('demo-autocomplete')" id="switch-demo-autocomplete" onclick="toggleSwitch('demo-autocomplete')"></div></div>
-                    <div class="settings-row"><span class="settings-label">Disable Webhook Firing</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Disable Webhook Firing" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('demo-nowebhook')" id="switch-demo-nowebhook" onclick="toggleSwitch('demo-nowebhook')"></div></div>
-                    <div class="settings-row"><span class="settings-label">Number of Doors</span><div class="stepper"><button class="stepper-btn" onclick="stepDoor(-1)">-</button><span class="stepper-val" id="demo-door-val">2</span><button class="stepper-btn" onclick="stepDoor(1)">+</button></div></div>
-                    <div class="settings-row" style="justify-content:center;background:var(--border-light);"><div class="segment-control"><div class="segment-opt selected" id="seg-wally" onclick="setDemoType('Wally')">Wally</div><div class="segment-opt" id="seg-cpu" onclick="setDemoType('CPU')">CPU</div></div></div>
-                    <div class="settings-row" style="cursor:pointer;background:var(--text-main);border-radius:0;" onclick="startDemo()">
-                        <span class="settings-label" style="color:white;font-weight:800;">Auto-Onboard</span>
-                        <i class="ph ph-play-circle" style="color:white;font-size:22px;"></i>
-                    </div>
-                </div>
             </div>
 
             <!-- CHANGELOG -->
