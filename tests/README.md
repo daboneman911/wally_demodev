@@ -16,7 +16,9 @@ break the grace window is to open the page and check.
 ```
 
 `run.sh` serves the repo on port 8899 (override with `WALLY_TEST_PORT`) and
-reuses a server already listening there. A test passes when it prints
+reuses a server already listening there. A server it started itself is
+stopped when the run ends, including on Ctrl-C or a kill, along with any test and
+browser still running. A test passes when it prints
 `ALL PASS`; failures print their whole output.
 
 The full suite launches a browser per test and takes several minutes. Running

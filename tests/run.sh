@@ -17,13 +17,25 @@ if [ ! -f "$ROOT/index.html" ]; then
     echo "index.html not found in $ROOT" >&2; exit 1
 fi
 
-# Reuse a server already on the port; otherwise start one and clean it up on exit.
-OWN_SERVER=0
+# Everything started here is stopped however the run ends: finished, failed, Ctrl-C or
+# killed. Stopping a test also closes its browser.
+SERVER_PID=""; TEST_PID=""; OUT="$(mktemp)"
+cleanup() {
+    trap - EXIT INT TERM HUP
+    for pid in $TEST_PID $SERVER_PID; do kill "$pid" 2>/dev/null; done
+    for pid in $TEST_PID $SERVER_PID; do wait "$pid" 2>/dev/null; done
+    rm -f "$OUT"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# Reuse a server already on the port (and leave it running); otherwise start one.
+# exec makes SERVER_PID the server itself: without it the kill only reached the subshell
+# and the server stayed behind. Bound to this machine only.
 if ! curl -sf "http://localhost:$PORT/index.html" -o /dev/null 2>/dev/null; then
-    ( cd "$ROOT" && python3 -m http.server "$PORT" >/dev/null 2>&1 ) &
+    ( cd "$ROOT" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 ) &
     SERVER_PID=$!
-    OWN_SERVER=1
-    trap '[ "$OWN_SERVER" = 1 ] && kill '"$SERVER_PID"' 2>/dev/null' EXIT
     for _ in $(seq 1 30); do
         curl -sf "http://localhost:$PORT/index.html" -o /dev/null 2>/dev/null && break
         sleep 0.2
@@ -42,7 +54,11 @@ fi
 pass=0; fail=0; failed=""
 for f in $FILES; do
     name=$(basename "$f" .py)
-    out=$(cd "$DIR" && python3 "$f" 2>&1)
+    # In the background so a signal is handled at once, not after the test finishes.
+    ( cd "$DIR" && exec python3 "$f" ) >"$OUT" 2>&1 &
+    TEST_PID=$!
+    wait "$TEST_PID"; TEST_PID=""
+    out=$(cat "$OUT")
     if echo "$out" | grep -q "ALL PASS"; then
         pass=$((pass+1)); printf '  \033[32mPASS\033[0m  %s\n' "$name"
     else
