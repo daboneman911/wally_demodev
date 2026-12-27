@@ -37,7 +37,7 @@
         return{start,end}}
     let autoShiftBusy=false;
     function autoShiftTick(){
-        if(autoShiftBusy||!autoShiftEnabled()||shiftState==='demo'||demoActive)return;
+        if(autoShiftBusy||!autoShiftEnabled())return;
         autoShiftBusy=true;
         try{
             const now=Date.now();

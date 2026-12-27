@@ -22,6 +22,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 393, 'height': 852})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.route("https://script.google.com/**", lambda r: r.abort())  # never write to the real sheet
     pg.goto(f'http://localhost:{PORT}/index.html')
     pg.wait_for_selector('text=Home', timeout=10000)
     pg.evaluate("()=>{window.maybePromptStartShift=()=>{};}")

@@ -20,6 +20,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     url = f'http://localhost:{PORT}/index.html'
+    pg.route("https://script.google.com/**", lambda r: r.abort())  # never write to the real sheet
     pg.goto(url)
     pg.wait_for_selector('text=Home', timeout=10000)
     ok = True

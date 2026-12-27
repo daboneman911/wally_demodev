@@ -2,6 +2,14 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.36:
+- Removed: Demo mode. The Demo section in Settings is gone (Demo Mode,
+  Simulate Grace Period, Random History, Auto-Replenish, Auto-Complete,
+  Disable Webhook Firing, Number of Doors, Auto-Onboard), along with the
+  orange DEMO MODE banner. Real shifts work exactly as before.
+- If the phone was left in a demo shift, it opens as not started. Tap
+  Start Shift as usual.
+
 v7.35:
 - Removed: the Active tab. Everything it did is on the dashboard: tap an
   active or staged door to edit it, assign an unloader, add a note, move

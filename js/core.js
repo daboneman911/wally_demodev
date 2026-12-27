@@ -1,8 +1,14 @@
 // Wally Dashboard -- Globals, config, guarded storage loading, shift-day keys, app state.
 // Loaded as a classic script from index.html; all files share one global scope.
 
-    let demoActive=false,duplicateWallyFlag=false,pendingWallyDuplicate=null,currentDoor=null,currentType='Wally',detailDoor=null,currentLogFilter='All',activeLogFilter={door:'All',unloader:'All',type:'All',timeRange:'All',search:'',date:'All'},statsVisible=false,hourlyVisible=false,lastSortStartTime=null,isFirstOnboard=false,dashboardRefreshTimer=null,wallyNotes={},manualType='Wally',pendingMoveDest=null,shiftState='idle',shiftEndTime=null;
-    const APP_VERSION='7.35',DOORS_START=9,DOORS_END=16,DEFAULT_TEAM=['Robert','Matt','Lorena','Russell','Tre','David','Eddie','Luis','Elliot','Solis','Damian','Johnny','Jeremiah'];
+    // Tests must never write to the real sheet. Under browser automation
+    // (navigator.webdriver, never set on a real phone) a POST to Apps Script fails
+    // like a lost signal, so the record stays queued. Tests that stub window.fetch
+    // themselves replace this and are unaffected.
+    if(navigator.webdriver){const realFetch=window.fetch.bind(window);window.fetch=(u,o)=>/^https:\/\/script\.google(usercontent)?\.com\//.test(String(u&&u.url||u))?Promise.reject(new TypeError('Sheet writes are blocked under automation')):realFetch(u,o)}
+
+    let duplicateWallyFlag=false,pendingWallyDuplicate=null,currentDoor=null,currentType='Wally',detailDoor=null,currentLogFilter='All',activeLogFilter={door:'All',unloader:'All',type:'All',timeRange:'All',search:'',date:'All'},statsVisible=false,hourlyVisible=false,lastSortStartTime=null,isFirstOnboard=false,dashboardRefreshTimer=null,wallyNotes={},manualType='Wally',pendingMoveDest=null,shiftState='idle',shiftEndTime=null;
+    const APP_VERSION='7.36',DOORS_START=9,DOORS_END=16,DEFAULT_TEAM=['Robert','Matt','Lorena','Russell','Tre','David','Eddie','Luis','Elliot','Solis','Damian','Johnny','Jeremiah'];
     const WEBHOOK_URL='https://script.google.com/macros/s/AKfycbwss7dFIVBNUuQQHzp5KDURwpRJyH58wUrlJR3XbSrL3SjrF4tvAFSaQiLjJJeOmH9m/exec';
     // Apps Script doPost must return ContentService.createTextOutput(JSON.stringify({ok:true/false})).setMimeType(ContentService.MimeType.JSON)
     const byId=(id)=>document.getElementById(id);
@@ -91,5 +97,5 @@
     function thisShiftLogs(){const k=currentShiftKey();return historyLog.filter(l=>(l.shiftKey||shiftKeyFromTs(l.end))===k)}
     function debounce(func,wait){let timeout;return function(...args){clearTimeout(timeout);timeout=setTimeout(()=>func.apply(this,args),wait)}}
     let doors={},historyLog=[],teamNames=[],teamNamesSorted=[];
-    let config={replenish:false,randomHistory:false,doorCount:2,mixedTypes:true,demoType:'Wally',simulateWindow:false,disableWindow:false,shareOnComplete:true,autoComplete:false,noWebhook:false,cpuOnly:false};
+    let config={disableWindow:false,shareOnComplete:true,cpuOnly:false};
     let attributionConfig={enabled:true},pendingCompletion=null,tempSortStartTime="";

@@ -107,8 +107,7 @@
             htReconcileRoster();
         }catch(e){htInitEmployees();}
         // Reconcile hoursState against ps9_shift_state on every load
-        const wallyShiftLive=localStorage.getItem('ps9_shift_state')==='live'||
-                             localStorage.getItem('ps9_shift_state')==='demo';
+        const wallyShiftLive=localStorage.getItem('ps9_shift_state')==='live';
         if(wallyShiftLive&&!hoursState.shiftStarted){
             htSyncFromWallyShift();
         }
@@ -235,7 +234,7 @@
             // Delegate to Wally's shift start -- this syncs everything
             if(shiftState==='idle'){
                 openStartShiftConfirm();
-            }else if(shiftState==='live'||shiftState==='demo'){
+            }else if(shiftState==='live'){
                 // Wally shift already live, just sync HT
                 htSyncFromWallyShift();
             }
@@ -796,7 +795,7 @@
         htReconcileRoster();
         htAssignRoles();
         const pill=document.getElementById('ht-live-pill');
-        const wallyLive=(typeof shiftState!=='undefined')&&(shiftState==='live'||shiftState==='demo');
+        const wallyLive=(typeof shiftState!=='undefined')&&shiftState==='live';
         if(pill)pill.classList.toggle('show',wallyLive&&hoursState.shiftStarted&&!hoursState.shiftEnded);
         const endBanner=document.getElementById('ht-ended-banner');
         if(endBanner)endBanner.classList.toggle('show',hoursState.shiftEnded);

@@ -2,7 +2,7 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     // -- SHIFT STATE MACHINE ---------------------------------
-    function loadShiftState(){const s=localStorage.getItem('ps9_shift_state');if(s==='live'||s==='demo')shiftState=s;else shiftState='idle';const et=localStorage.getItem('ps9_shift_end_time');shiftEndTime=et?parseInt(et,10):null;}
+    function loadShiftState(){const s=localStorage.getItem('ps9_shift_state');if(s==='live')shiftState=s;else shiftState='idle';const et=localStorage.getItem('ps9_shift_end_time');shiftEndTime=et?parseInt(et,10):null;}
     function saveShiftState(){localStorage.setItem('ps9_shift_state',shiftState)}
     // -- LIVE PPH -------------------------------------------
     // Volume is entered as a running total once an hour. PPH is measured against the
@@ -39,8 +39,7 @@
         pEl.textContent=pph!=null?pph:'\u2014';
         const box=byId('nameplate-hours');
         if(box){
-            // Under the target turns the figure and the ring red. Demo keeps its own
-            // ring colour, so the CSS lets .demo win over .under.
+            // Under the target turns the figure and the ring red.
             box.classList.toggle('under',pph!=null&&pph<PPH_TARGET);
             box.classList.toggle('no-count',pph==null);
         }
@@ -63,14 +62,9 @@
             btnIcon.className='ph ph-stop-circle';
             btnLabel.textContent='End Shift';
             sub.textContent='by Fitz Joseph \u00b7 v'+APP_VERSION+startDisp}
-        else if(shiftState==='demo'){
-            btn.className='btn-shift end';
-            btnIcon.className='ph ph-stop-circle';
-            btnLabel.textContent='End Demo';
-            sub.textContent='by Fitz Joseph \u00b7 v'+APP_VERSION+' \u00b7 DEMO'+startDisp}
         // One centred control: the Start button becomes the running hours meter.
         const meter=byId('nameplate-hours'),live=shiftState!=='idle';
-        if(meter){meter.classList.toggle('visible',live);meter.classList.toggle('demo',shiftState==='demo');}
+        if(meter){meter.classList.toggle('visible',live);}
         if(btn)btn.style.display=live?'none':'flex';}
 
     function handleShiftAction(){
@@ -134,7 +128,6 @@
     function promptStartShiftYes(){closeModal('onboard-start-shift-modal');confirmStartShift(true)}
 
     function openStartShiftConfirm(){
-        if(demoActive){startDemoShift();return}
         let activeBayCount=0;
         for(let i=DOORS_START;i<=DOORS_END;i++){
             if(doors[i].status==='active'||doors[i].status==='staged')activeBayCount++;
@@ -176,18 +169,6 @@
         htSyncFromWallyShift();
     }
 
-    function startDemoShift(){
-        // Demo path -- does NOT clear data, just activates demo and marks state
-        shiftState='demo';saveShiftState();
-        shiftEndTime=null; // unfreeze timers
-        startDashboardRefresh(); // restart auto-refresh
-        demoActive=true;
-        byId('switch-demo-mode').classList.add('checked');
-        updateDemoBanner();updateNameplate();htSyncFromWallyShift();
-        for(let i=DOORS_START;i<=DOORS_END;i++)if(doors[i].status==='empty'&&(i-DOORS_START)<config.doorCount)randomArrival(i);
-        saveDoors();switchTab('dashboard');
-        showToast('Demo shift started')}
-
     function openEndShiftModal(){
         // Build summary for the modal
         let activeCt=0,stagedCt=0,wallyCt=0,cpuCt=0,incompleteCt=0;
@@ -211,7 +192,6 @@
         const now=Date.now();
         shiftEndTime=now; // freeze all bay timers at this moment
         localStorage.setItem('ps9_shift_end_time',String(now));
-        const isDemo=shiftState==='demo';
         let closedCount=0;
         if(!keepBays){
             // Close all remaining active/staged bays as incomplete
@@ -243,15 +223,12 @@
         // a shift ended after midnight was being filed under the next day in Shift Log.
         queuePayload({dataType:'SHIFT_END',shiftDate:currentShiftKey(),endTime:now,
             shiftStart:getShiftStartTime(),totalWallies:completedW,totalCPUs:completedC,
-            totalIncomplete:incompleteN,baysClosedNow:closedCount,keepBays,isDemo});
+            totalIncomplete:incompleteN,baysClosedNow:closedCount,keepBays});
         processWebhookQueue();
         // Reset state
         shiftState='idle';saveShiftState();
         // Stop dashboard auto-refresh -- timers are now frozen
         if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
-        demoActive=false;
-        byId('switch-demo-mode').classList.remove('checked');
-        updateDemoBanner();
         if(!keepBays){saveDoors()}
         saveHistory();
         // Share total wallies if requested
