@@ -66,7 +66,6 @@
         sendNoteWebhook(id,tags.length===0&&text===''?'delete':'upsert',entry);
         closeModal('note-modal');showSaveToast();
         const old=document.getElementById('note-new-id-row');if(old)old.remove();
-        if(byId('tab-active').classList.contains('active'))renderActiveTab();
         if(byId('tab-logs').classList.contains('active'))renderLogs();
         renderDashboard()}
     function deleteNote(){
@@ -79,7 +78,6 @@
         }
         saveNotes();closeModal('note-modal');showSaveToast();
         const old=document.getElementById('note-new-id-row');if(old)old.remove();
-        if(byId('tab-active').classList.contains('active'))renderActiveTab();
         if(byId('tab-logs').classList.contains('active'))renderLogs();
         renderDashboard()}
     function sendNoteWebhook(wallyId,action,entry){

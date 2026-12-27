@@ -1,5 +1,18 @@
 # Changelog
 
+### [7.35] - 2026-12-26
+
+**Active tab removed.** The owner reads active doors from the dashboard. Every action the tab had (Edit/Assign, Finish, Note) is also in the dashboard's door detail modal (`openActiveDetails`), which adds Move and View History, so no feature goes away.
+
+- `index.html`: removed `#tab-active` and `#tab-btn-active` along with its `#badge-active` count.
+- `js/doors.js`: removed `renderActiveTab()`. `switchTab()` drops `'active'` from its index list, so that list matches the five remaining buttons when it is called without a button.
+- `js/settings.js`: removed `updateTabBadges()`; it only drove `#badge-active`. Removed its 15 call sites and the 2-second `setInterval` in `init()`.
+- `js/shift.js`: the 15-second refresh only re-renders the dashboard now. `js/notes.js`: saving or deleting a note no longer re-renders the tab.
+- `css/app.css`: removed `.active-tab-list`, `.active-card*`, `.door-pill` and `.tab-badge*` (17 rules), which only the tab used.
+- Older changelog entries that mention the tab are kept as history.
+
+**Tests:** new `test_no_active_tab` runs a staged and an active door through the dashboard alone: assign, note, edit, finish, plus a 15-second refresh tick with no errors. `test_corrupt_storage` and `test_offline` now expect 5 tabs instead of 6. 42/42.
+
 ### [7.34] - 2026-12-26
 
 **Predictive suggestion bar for CPU trailer prefixes and account numbers.** It replaces the 7.32 chip rows, which were three rows of 14 buttons shown all the time.

@@ -90,7 +90,7 @@ with sync_playwright() as p:
         tabs:document.querySelectorAll('.tab-btn').length,
         roster:(typeof teamNames!=='undefined'&&teamNames.length)||0,
         version:typeof APP_VERSION!=='undefined'?APP_VERSION:null})""")
-    launched = state['bays'] == 8 and state['tabs'] == 6 and state['roster'] > 0
+    launched = state['bays'] == 8 and state['tabs'] == 5 and state['roster'] > 0
     ok &= launched
     print(f'\n3. relaunched with the network fully off: {launched}')
     print(f'   {state}')
