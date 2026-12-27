@@ -2,6 +2,21 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.38:
+- New: fix the times on a finished log. Tap the pencil on a log and change
+  Arrived, Labor Start or Finished. Idle, dwell and unload time update as
+  you type, and so do the averages, the next trailer's idle time, the
+  Completion Hour and the sheet.
+- The app stops you if the times can't be right, like a finish before the
+  arrival or two trailers on one door at once.
+- New: the CSV has labor start, unload, dwell and idle minutes, the shift
+  date and helpers.
+- New: the PDF has the same tables as the Logs tab: unloaders with average
+  unload, hourly, idle and dwell by door, and every trailer's times.
+- Fix: CSV dates no longer spill into the next column, which pushed
+  everything after Start Time out of place.
+- Fix: the PDF counts only tonight's real completions, like the Logs tab.
+
 v7.37:
 - New: four live tiles at the top of the Logs tab: Unloaded, This Hour, Avg
   Idle and Avg Dwell. Tap one to jump to its section. Everything on the
