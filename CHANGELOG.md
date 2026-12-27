@@ -1,5 +1,21 @@
 # Changelog
 
+### [7.38] - 2026-12-27
+
+**Editable times on a log.** The Edit Log modal has Arrived, Labor Start and Finished with a live preview.
+
+- `readLogTimes()`: an untouched field keeps its stored timestamp; a typed one resolves to the day nearest the old time. Rejects missing times, wrong order, a future finish, and overlap with the door's previous or next trailer.
+- `applyLogTimes()` recomputes duration, unload, dwell, idle and `dateKey`, then the next trailer on the door: a finished one gets new idle and is re-sent to the sheet; a door in use or empty gets a new `lastCompletionTime`. `Code.gs` already updates rows by Log ID, so it is unchanged.
+- A changed finish also moves the Completion Hour select. Hours use `logShiftStart()`, the log's own shift rather than the current one.
+- Manual entries count toward average unload once their times are typed in (`timesSet`).
+
+**Exports.**
+- CSV: fields are quoted (the comma in `toLocaleString()` dates shifted every later column). Added at the end: LaborStart, Unload, Dwell, IdleBefore, ShiftDate, Assistants.
+- PDF: built from the Logs tab's own stat functions, which now take a shift key. Covers tonight, or the last shift on the phone if tonight is empty. It used to mix shifts and count incomplete bays.
+- Narrow no-break spaces in times are replaced; the PDF font cannot draw them.
+
+**Tests:** new `test_log_times` and `test_log_export`.
+
 ### [7.37] - 2026-12-27
 
 **Logs tab statistics rebuilt.** They now live in `js/logstats.js` (new, added to `APP_FILES`), moved out of `js/doors.js`.

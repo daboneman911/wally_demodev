@@ -30,9 +30,10 @@
     // The fallbacks read logs saved before 7.37, which only had whole minutes.
     function logIdleMs(l){return statNum(l.idleMs)?l.idleMs:statNum(l.idleBeforeMinutes)?l.idleBeforeMinutes*STAT_MIN:null}
     function logDwellMs(l){return statNum(l.dwellMs)?l.dwellMs:l.status==='completed'&&statNum(l.dwellMinutes)?l.dwellMinutes*STAT_MIN:null}
-    // Null when the unload was not really timed: manual entries carry a made-up 15 min, and
+    // Null when the unload was not really timed: manual entries carry a made-up 15 min
+    // (until their times are typed in through Edit), and
     // an unloader picked at the moment of finishing gives 0.
-    function logUnloadMs(l){if(l.status!=='completed'||l.manual)return null;
+    function logUnloadMs(l){if(l.status!=='completed'||(l.manual&&!l.timesSet))return null;
         const ms=l.laborStart&&l.end?l.end-l.laborStart:statNum(l.unloadDurationMinutes)?l.unloadDurationMinutes*STAT_MIN:null;
         return statNum(ms)&&ms>=STAT_MIN?ms:null}
     function occupiedDoors(){const out=[];for(let i=DOORS_START;i<=DOORS_END;i++){const d=doors[i];if(d&&(d.status==='active'||d.status==='staged'))out.push([i,d])}return out}
@@ -40,12 +41,12 @@
 
     // -- IDLE TIME --------------------------------------------
     // Minutes. A gap counts from the moment the next trailer arrives, not once it is done.
-    function idleStatsThisShift(){const doorsMap={},key=currentShiftKey();let total=0,gaps=0,max=-1,maxDoor=null;
+    function idleStatsThisShift(key=currentShiftKey()){const doorsMap={};let total=0,gaps=0,max=-1,maxDoor=null;
         const add=(door,ms,start,from,excl,id)=>{if(ms===null)return;const v=ms/STAT_MIN;gaps++;total+=v;if(v>max){max=v;maxDoor=door}
             const d=doorsMap[door]||(doorsMap[door]={c:0,m:0,max:0,list:[]});d.c++;d.m+=v;if(v>d.max)d.max=v;
             d.list.push({from:from||start-ms,to:start,m:v,excl:(excl||0)/STAT_MIN,id})};
         occupiedDoors().forEach(([i,d])=>{if(shiftKeyFromTs(d.start)===key)add(i,doorIdleGapMs(d),d.start,d.lastCompletionTime,d.idleExcludeMs,d.id)});
-        thisShiftLogs().forEach(l=>add(l.door,logIdleMs(l),l.start,l.idleFrom,l.idleExcludeMs,l.id));
+        thisShiftLogs(key).forEach(l=>add(l.door,logIdleMs(l),l.start,l.idleFrom,l.idleExcludeMs,l.id));
         return{total,gaps,avg:gaps?total/gaps:0,max,maxDoor,doors:doorsMap}}
     // Doors empty this minute: {door:{m,off}}. Only while a shift runs, like the bay timers.
     function idleNow(){const out={};if(shiftState==='idle')return out;const now=nowOrFrozen();
@@ -56,21 +57,21 @@
     // -- DWELL TIME -------------------------------------------
     // Averages are over the trailers that actually waited, so the many 0s from trailers
     // onboarded with an unloader don't hide real waits. Counted from labor start.
-    function dwellStatsThisShift(){const doorsMap={},key=currentShiftKey();let total=0,trailers=0,waited=0,max=-1,maxDoor=null;
+    function dwellStatsThisShift(key=currentShiftKey()){const doorsMap={};let total=0,trailers=0,waited=0,max=-1,maxDoor=null;
         const add=(door,ms,start,id,who)=>{if(ms===null)return;const v=ms/STAT_MIN;trailers++;
             const d=doorsMap[door]||(doorsMap[door]={n:0,c:0,m:0,max:0,list:[]});d.n++;d.list.push({from:start,to:start+ms,m:v,id,who});
             if(Math.round(v)<=0)return;waited++;total+=v;if(v>max){max=v;maxDoor=door}d.c++;d.m+=v;if(v>d.max)d.max=v};
         occupiedDoors().forEach(([i,d])=>{if(d.laborStart&&shiftKeyFromTs(d.start)===key)add(i,Math.max(0,d.laborStart-d.start),d.start,d.id,d.unloader)});
-        thisShiftLogs().forEach(l=>add(l.door,logDwellMs(l),l.start,l.id,l.unloader));
+        thisShiftLogs(key).forEach(l=>add(l.door,logDwellMs(l),l.start,l.id,l.unloader));
         return{total,trailers,waited,avg:waited?total/waited:0,max,maxDoor,doors:doorsMap}}
     // Trailers on a door with no unloader yet.
     function dwellNow(){const out={};if(shiftState==='idle')return out;const now=nowOrFrozen();
         occupiedDoors().forEach(([i,d])=>{if(!d.laborStart)out[i]={m:Math.max(0,now-d.start)/STAT_MIN,from:d.start,id:d.id}});return out}
 
     // -- UNLOADERS --------------------------------------------
-    function unloaderStatsThisShift(){const people={};
+    function unloaderStatsThisShift(key=currentShiftKey()){const people={};
         const get=(n)=>{n=n||'Unassigned';return people[n]||(people[n]={w:0,c:0,t:0,assists:0,unload:[],hours:{},logs:[],now:[]})};
-        thisShiftLogs().forEach(l=>{if(!logCounts(l))return;const s=get(l.unloader);
+        thisShiftLogs(key).forEach(l=>{if(!logCounts(l))return;const s=get(l.unloader);
             if(l.type==='Wally')s.w++;else if(l.type==='CPU')s.c++;s.t++;
             s.hours[l.completionHour]=(s.hours[l.completionHour]||0)+1;s.logs.push(l);
             const u=logUnloadMs(l);if(u!==null)s.unload.push(u/STAT_MIN);
@@ -86,11 +87,11 @@
     // shift start. The stored value is the hour the completion was actually attributed to,
     // grace-window adjustment included, and cannot drift into negative buckets.
     // Every hour so far gets a row, so an hour with nothing done shows as 0.
-    function hourlyStatsThisShift(){const by={};let max=0;
-        thisShiftLogs().forEach(l=>{if(!logCounts(l))return;const k=parseInt(l.completionHour);if(!(k>0))return;if(k>max)max=k;
+    function hourlyStatsThisShift(key=currentShiftKey()){const by={};let max=0;
+        thisShiftLogs(key).forEach(l=>{if(!logCounts(l))return;const k=parseInt(l.completionHour);if(!(k>0))return;if(k>max)max=k;
             const h=by[k]||(by[k]={w:0,c:0,t:0,unload:[],who:{},logs:[]});if(l.type==='Wally')h.w++;else if(l.type==='CPU')h.c++;h.t++;
             const n=l.unloader||'Unassigned';h.who[n]=(h.who[n]||0)+1;h.logs.push(l);const u=logUnloadMs(l);if(u!==null)h.unload.push(u/STAT_MIN)});
-        const live=shiftState==='live',cur=live?getCompletionHour(Date.now()):0,last=Math.max(max,cur<=12?cur:0),rows=[];
+        const live=shiftState==='live'&&key===currentShiftKey(),cur=live?getCompletionHour(Date.now()):0,last=Math.max(max,cur<=12?cur:0),rows=[];
         for(let k=1;k<=last;k++)rows.push(Object.assign({hour:k,live:k===cur},by[k]||{w:0,c:0,t:0,unload:[],who:{},logs:[]}));
         const done=rows.filter(r=>!r.live),best=rows.reduce((b,r)=>r.t>(b?b.t:0)?r:b,null);
         return{rows,cur,best,perHour:done.length?done.reduce((s,r)=>s+r.t,0)/done.length:null}}
