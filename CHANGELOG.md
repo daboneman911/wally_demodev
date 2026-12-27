@@ -1,5 +1,26 @@
 # Changelog
 
+### [7.37] - 2026-12-27
+
+**Logs tab statistics rebuilt.** They now live in `js/logstats.js` (new, added to `APP_FILES`), moved out of `js/doors.js`.
+
+- `#log-tiles`: Unloaded, This Hour, Avg Idle, Avg Dwell; each opens its section.
+- `renderLogStats()` renders the tiles and any open section. It runs from `renderLogs()`, from `renderDashboard()` when the Logs tab is showing, and from the 15-second refresh, which used to skip this tab. The Unloader and Hourly tables never refreshed while open: the `statsVisible` / `hourlyVisible` flags guarding them were never set (removed). `setStatHtml()` skips the DOM write when nothing changed.
+- Rows expand (`statOpenRow`, one per section) to the individual gaps, waits or trailers.
+- Unloaders: average unload time and current door. Hourly: every hour so far including zeros, clock time, Wally / CPU, average unload, best hour, per-hour average over finished hours.
+- Idle and Dwell: a Now column for running time. Averages, longest and total stay over finished gaps/waits only.
+- Average unload leaves out manual entries (fixed 15 min) and unloads under a minute (unloader picked while finishing).
+
+**Accuracy.**
+- Logs carry `idleMs`, `idleFrom`, `idleExcludeMs` and `dwellMs` (`doorTimings()`), also on moved and incomplete logs. These are local: `sendToWebhook()` picks its fields, so the sheet payload is unchanged. Older logs fall back to whole minutes.
+- A gap counts from the next trailer's arrival and a wait from labor start, instead of at that trailer's completion. The Dashboard's "Avg idle" uses the same numbers.
+- `confirmLogEdit()` no longer rewrites `end` to five minutes before the hour. A changed hour is stored as `statOffset`, like the grace window; an unchanged one leaves the times alone. The sheet therefore receives the real end time on an edit.
+- `revertLog()` restores `laborStart` and the door's previous completion.
+- `saveActiveEdit()` to another bay uses that bay's `lastCompletionTime` and unavailable time, and the old bay keeps its own.
+- `logCounts()`: bays closed incomplete at End Shift no longer count in the Dashboard totals or the Logs tables. `init()` no longer backfills a completion hour on moved trailers saved with "don't count".
+
+**Tests:** new `test_log_stats`; `test_idle_stats_tab`, `test_dwell` and `test_shift_boundary` follow the new columns.
+
 ### [7.36] - 2026-12-26
 
 **Demo mode removed.**

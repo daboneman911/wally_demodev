@@ -54,7 +54,7 @@ with sync_playwright() as p:
     stats = pg.evaluate("""()=>{updateStats();calculateAndRenderStats();calculateAndRenderHourlyStats();
         return {totalWally:document.getElementById('stat-total-wally').innerText,
                 unloader:[...document.querySelectorAll('#unloader-stats-body tr')].map(r=>r.cells[0].textContent+'='+r.cells[3].textContent),
-                hours:[...document.querySelectorAll('#hourly-stats-body tr')].map(r=>r.cells[0].textContent+' = '+r.cells[1].textContent)};}""")
+                hours:[...document.querySelectorAll('#hourly-stats-body tr')].map(r=>r.cells[0].textContent+' = '+r.cells[3].textContent)};}""")
     tile_ok = stats['totalWally'] == '1'
     unl_ok = stats['unloader'] == ['Ann=1']
     ok &= tile_ok and unl_ok
@@ -63,10 +63,11 @@ with sync_playwright() as p:
 
     # ---- 2. no negative hour buckets ----
     negative = [h for h in stats['hours'] if h.strip().startswith('-')]
-    rows_ok = len(stats['hours']) == 1 and not negative
+    # hours with nothing done are listed as 0, so only tonight's one completion adds up
+    rows_ok = sum(int(h.rsplit(' = ', 1)[1]) for h in stats['hours']) == 1 and not negative
     ok &= rows_ok
     print(f'\n2. hourly breakdown: {stats["hours"]}')
-    print(f'   exactly one row, none negative: {rows_ok}')
+    print(f'   one completion in total, none negative: {rows_ok}')
 
     # ---- 3. the End Shift summary reports tonight ----
     summary = pg.evaluate("""()=>{localStorage.removeItem('ps9_webhook_queue');

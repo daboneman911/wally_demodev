@@ -66,6 +66,7 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_idle_time` | Idle minutes between a door's completion and its next arrival; first trailer per shift and last night's completion get none; unavailable time excluded; restarts at Start Shift |
 | `test_idle_summary` | Apps Script Idle Summary sheet, run in Node against a mocked spreadsheet: shift-date grouping, totals, filters, by-door table, error isolation |
 | `test_idle_stats_tab` | Logs tab Idle Time section: empty state, totals, per-door rows worst first, other-shift logs ignored, fits 375px |
+| `test_log_stats` | Logs tab statistics through a real shift: live tiles, unloader averages and current door, hourly rows, idle/dwell now, row details, live refresh, undo / log edit / bay move keep true times, incompletes not counted |
 | `test_dwell` | Dwell (arrival to labor) through staged onboarding and Edit Active; 0 dwell reaches the sheet; Logs tab Dwell Time section |
 | `test_idle_alert` | Dashboard idle timers: red past 10 min while a shift runs, all doors 9-16, Avg idle label, cleared at End Shift, none on unavailable doors |
 | `test_auto_shift` | Auto start at start time (bays kept), auto end at end time (bays incomplete), no restart after manual end, catch-up after the app was closed, Settings switch, start-only schedule with fixed 03:00 end |

@@ -95,14 +95,15 @@
     <div id="tab-logs" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-logs" tabindex="0">
         <div class="header-bar"><h1>Logs</h1><div class="header-right"><button class="filter-icon-btn" aria-label="Filter logs" onclick="openFilterModal()"><i class="ph ph-faders"></i></button><button class="export-icon-btn" aria-label="Export data" onclick="openExportModal()"><i class="ph ph-export"></i></button></div></div>
         <input type="text" id="log-search" class="search-bar" placeholder="Search by Wally ID, Account, Door, or Note...">
+        <div id="log-tiles" class="log-tiles"></div>
         <button class="stats-collapse-btn" onclick="toggleStats('unloader')">Unloader Statistics <i class="ph ph-caret-down" id="stats-caret"></i></button>
-        <div id="stats-content" class="stats-content-area"><table class="stats-table"><thead><tr><th>Name</th><th style="text-align:center">Wally</th><th style="text-align:center">CPU</th><th style="text-align:right">Total</th></tr></thead><tbody id="unloader-stats-body"></tbody></table></div>
+        <div id="stats-content" class="stats-content-area"><table class="stats-table"><thead><tr><th>Name</th><th>Wally</th><th>CPU</th><th>Total</th><th>Avg</th></tr></thead><tbody id="unloader-stats-body"></tbody></table></div>
         <button class="stats-collapse-btn" onclick="toggleStats('hourly')">Hourly Breakdown <i class="ph ph-caret-down" id="hourly-caret"></i></button>
-        <div id="hourly-content" class="stats-content-area"><table class="stats-table"><thead><tr><th>Hour</th><th style="text-align:center">Count</th></tr></thead><tbody id="hourly-stats-body"></tbody></table></div>
+        <div id="hourly-content" class="stats-content-area"><div id="hourly-summary" class="stat-boxes"></div><table class="stats-table"><thead><tr><th>Hour</th><th>Wally</th><th>CPU</th><th>Total</th><th>Avg</th></tr></thead><tbody id="hourly-stats-body"></tbody></table></div>
         <button class="stats-collapse-btn" onclick="toggleStats('idle')">Idle Time <i class="ph ph-caret-down" id="idle-caret"></i></button>
-        <div id="idle-content" class="stats-content-area"><div id="idle-summary" style="display:flex;gap:8px;margin-bottom:12px;"></div><table class="stats-table"><thead><tr><th>Door</th><th style="text-align:center">Gaps</th><th style="text-align:center">Avg</th><th style="text-align:center">Longest</th><th style="text-align:right">Total</th></tr></thead><tbody id="idle-stats-body"></tbody></table></div>
+        <div id="idle-content" class="stats-content-area"><div id="idle-summary" class="stat-boxes"></div><table class="stats-table"><thead><tr><th>Door</th><th>Now</th><th>Gaps</th><th>Avg</th><th>Longest</th><th>Total</th></tr></thead><tbody id="idle-stats-body"></tbody></table></div>
         <button class="stats-collapse-btn" onclick="toggleStats('dwell')">Dwell Time <i class="ph ph-caret-down" id="dwell-caret"></i></button>
-        <div id="dwell-content" class="stats-content-area"><div id="dwell-summary" style="display:flex;gap:8px;margin-bottom:12px;"></div><table class="stats-table"><thead><tr><th>Door</th><th style="text-align:center">Waited</th><th style="text-align:center">Avg</th><th style="text-align:center">Longest</th><th style="text-align:right">Total</th></tr></thead><tbody id="dwell-stats-body"></tbody></table></div>
+        <div id="dwell-content" class="stats-content-area"><div id="dwell-summary" class="stat-boxes"></div><table class="stats-table"><thead><tr><th>Door</th><th>Now</th><th>Waited</th><th>Avg</th><th>Longest</th><th>Total</th></tr></thead><tbody id="dwell-stats-body"></tbody></table></div>
         <div id="active-filter-display" class="active-filter-display" style="display:none;"><span>Filtering: <span id="filter-text-display"></span></span><i class="ph ph-x" style="cursor:pointer" onclick="clearLogFilter()"></i></div>
         <div id="logs-list" class="logs-list"></div>
         <button id="logs-load-more" class="load-more-btn" style="display:none" onclick="loadMoreLogs()">Load More</button>
@@ -504,6 +505,7 @@
 <script src="js/checklist.js"></script>
 <script src="js/schedule.js"></script>
 <script src="js/cpu-data.js"></script>
+<script src="js/logstats.js"></script>
 <script src="js/doors.js"></script>
 <script src="js/boot.js"></script>
 <script src="js/hours.js"></script>

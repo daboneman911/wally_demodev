@@ -2,6 +2,27 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.37:
+- New: four live tiles at the top of the Logs tab: Unloaded, This Hour, Avg
+  Idle and Avg Dwell. Tap one to jump to its section. Everything on the
+  tab now updates by itself while you're looking at it.
+- New: tap any row in the Logs statistics to see what is behind it, down
+  to the minute: each gap or wait on a door with its start and end time,
+  each trailer an unloader finished, and who did what in each hour.
+- New: Idle Time and Dwell Time have a Now column, showing how long each
+  door has been empty or each trailer has been waiting right now.
+- New: Unloader Statistics shows average unload time and the door each
+  person is on right now.
+- New: Hourly Breakdown shows every hour so far with its clock time, Wally
+  and CPU counts, average unload time, best hour and average per hour.
+- Change: idle counts as soon as the next trailer arrives, and dwell as
+  soon as labor starts. They used to wait until that trailer was done.
+- Fix: editing a log no longer changes its real finish time.
+- Fix: undoing a completion keeps that trailer's dwell and idle time.
+- Fix: moving a trailer to another bay uses the new bay's idle time.
+- Fix: bays closed as incomplete at End Shift, and moved trailers you chose
+  not to count, no longer add to the totals.
+
 v7.36:
 - Removed: Demo mode. The Demo section in Settings is gone (Demo Mode,
   Simulate Grace Period, Random History, Auto-Replenish, Auto-Complete,
