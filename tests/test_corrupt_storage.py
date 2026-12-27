@@ -58,7 +58,7 @@ with sync_playwright() as p:
             roster:(typeof teamNames!=='undefined'&&Array.isArray(teamNames))?teamNames.length:-1,
             recovery:!!document.getElementById('rec-reload')};
           }catch(e){return{err:String(e)}}}""")
-        booted = (st.get('bays') == 8 and st.get('tabs') == 6
+        booted = (st.get('bays') == 8 and st.get('tabs') == 5
                   and st.get('roster', 0) > 0 and not st.get('recovery'))
         kept = pg.evaluate("(k)=>localStorage.getItem('ps9_corrupt_'+k)!==null", key)
         ok &= booted and kept

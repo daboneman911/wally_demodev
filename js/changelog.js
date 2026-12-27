@@ -2,6 +2,11 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.35:
+- Removed: the Active tab. Everything it did is on the dashboard: tap an
+  active or staged door to edit it, assign an unloader, add a note, move
+  it, see its history or finish it. The bottom bar now has five tabs.
+
 v7.34:
 - Change: the rows of CPU prefix buttons are gone. Instead, up to three
   suggestions show under Trailer Number as you type, like predictive text:
