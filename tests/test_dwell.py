@@ -90,8 +90,8 @@ with sync_playwright() as p:
     summary = pg.inner_text('#dwell-summary').replace('\n', ' ')
     rows = pg.eval_on_selector_all('#dwell-stats-body tr', 'rs=>rs.map(r=>[...r.cells].map(c=>c.textContent))')
     good = all(x in summary for x in ['3 of 4', '23m', '30m', 'D10']) and \
-        rows == [['Door 10', '1/1', '30m', '30m', '30m'], ['Door 9', '1/1', '25m', '25m', '25m'],
-                 ['Door 11', '1/1', '15m', '15m', '15m']]
+        rows == [['Door 10', '--', '1/1', '30m', '30m', '30m'], ['Door 9', '--', '1/1', '25m', '25m', '25m'],
+                 ['Door 11', '--', '1/1', '15m', '15m', '15m']]
     ok &= good
     print(f"5. section: {summary} / {rows}: {good}")
     over = pg.evaluate("()=>document.documentElement.scrollWidth-document.documentElement.clientWidth")

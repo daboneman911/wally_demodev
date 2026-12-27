@@ -39,7 +39,7 @@ with sync_playwright() as p:
     print(f'2. total 125m, avg 42m, longest 75m on D9: {good}  ({summary})')
 
     rows = pg.eval_on_selector_all('#idle-stats-body tr', 'rs=>rs.map(r=>[...r.cells].map(c=>c.textContent))')
-    good = rows == [['Door 9', '1', '75m', '75m', '75m'], ['Door 11', '2', '25m', '30m', '50m']]
+    good = rows == [['Door 9', '--', '1', '75m', '75m', '75m'], ['Door 11', '--', '2', '25m', '30m', '50m']]
     ok &= good
     print(f'3. per door, worst first: {good}  {rows}')
     good = not any(r[0] in ('Door 10', 'Door 12') for r in rows)
