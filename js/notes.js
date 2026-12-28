@@ -35,17 +35,14 @@
         if(histLabel)histLabel.style.display=pastEntries.length?'block':'none';
         if(histList)histList.innerHTML=pastEntries.slice().reverse().map(e=>`<div class="note-history-entry"><div class="note-history-entry-date">${new Date(e.timestamp).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div><div class="note-tags-display">${e.tags.map(t=>`<span class="note-tag-inline"${''}>${t.value}</span>`).join('')}</div>${e.text?`<div class="note-card-text">${e.text}</div>`:''}</div>`).join('');
         // if opened from manager and no ID, show a wally ID input
+        const oldRow=byId('note-new-id-row');if(oldRow)oldRow.remove();
         if(source==='manager'&&!id){
             const idRow=document.createElement('div');
-            idRow.id='note-new-id-row';
-            idRow.innerHTML=`<div style="margin-bottom:12px;"><label style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;display:block;margin-bottom:6px;">Wally ID</label><input type="text" id="note-new-id-input" class="form-input" style="margin:0;" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'');byId('note-wally-id').value=this.value;byId('note-wally-id-display').textContent=this.value||'New'"></div>`;
-            const sheet=byId('note-modal').querySelector('.modal-sheet');
-            sheet.insertBefore(idRow,sheet.firstChild.nextSibling);
-        } else {
-            const old=document.getElementById('note-new-id-row');if(old)old.remove();
-        }
+            idRow.id='note-new-id-row';idRow.className='modal-field-group';
+            idRow.innerHTML=`<label class="modal-field-label">Wally Number</label><input type="text" id="note-new-id-input" class="form-input input-big" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'');byId('note-wally-id').value=this.value;byId('note-wally-id-display').textContent=this.value||'New'">`;
+            byId('note-modal').querySelector('.sheet-head').after(idRow)}
         byId('note-modal').style.display='flex'}
-    function toggleNoteTag(el){el.classList.toggle('selected')}
+    function toggleNoteTag(el){el.classList.toggle('selected');updateOnboardNoteSummary()}
     let editorCustomTags=[];
     function renderEditorCustomTagChips(){const c=byId('note-custom-tag-chips');if(!c)return;c.innerHTML=editorCustomTags.map((t,i)=>`<div class="note-tag-chip custom selected">${t}<span class="note-tag-chip-x" onclick="event.stopPropagation();removeEditorCustomTag(${i})">&times;</span></div>`).join('')}
     function addEditorCustomTag(){const inp=byId('note-custom-tag-input');if(!inp)return;const v=inp.value.trim();if(!v)return;if(!editorCustomTags.includes(v))editorCustomTags.push(v);inp.value='';renderEditorCustomTagChips()}
@@ -114,10 +111,10 @@
     // ONBOARD NOTE TAG PICKER + DUPLICATE PREVIEW
     let onboardCustomTags=[];
     function renderOnboardTagChips(){const row=byId('onboard-tag-chips');if(row)row.innerHTML=NOTE_TAGS.map(t=>`<div class="note-tag-chip" data-tag="${t}" onclick="toggleNoteTag(this)">${t}</div>`).join('')}
-    function renderOnboardCustomTagChips(){const c=byId('onboard-custom-tag-chips');if(!c)return;c.innerHTML=onboardCustomTags.map((t,i)=>`<div class="note-tag-chip custom selected">${t}<span class="note-tag-chip-x" onclick="event.stopPropagation();removeOnboardCustomTag(${i})">&times;</span></div>`).join('')}
+    function renderOnboardCustomTagChips(){const c=byId('onboard-custom-tag-chips');if(!c)return;c.innerHTML=onboardCustomTags.map((t,i)=>`<div class="note-tag-chip custom selected">${t}<span class="note-tag-chip-x" onclick="event.stopPropagation();removeOnboardCustomTag(${i})">&times;</span></div>`).join('');updateOnboardNoteSummary()}
     function addOnboardCustomTag(){const inp=byId('onboard-custom-tag-input');if(!inp)return;const v=inp.value.trim();if(!v)return;if(!onboardCustomTags.includes(v))onboardCustomTags.push(v);inp.value='';renderOnboardCustomTagChips()}
     function removeOnboardCustomTag(i){onboardCustomTags.splice(i,1);renderOnboardCustomTagChips()}
-    function resetOnboardNoteFields(){onboardCustomTags=[];renderOnboardTagChips();renderOnboardCustomTagChips();const t=byId('onboard-note-text');if(t)t.value='';const ci=byId('onboard-custom-tag-input');if(ci)ci.value=''}
+    function resetOnboardNoteFields(){onboardCustomTags=[];renderOnboardTagChips();renderOnboardCustomTagChips();const t=byId('onboard-note-text');if(t)t.value='';const ci=byId('onboard-custom-tag-input');if(ci)ci.value='';updateOnboardNoteSummary()}
     function collectOnboardNoteFields(){const predefined=Array.from(document.querySelectorAll('#onboard-tag-chips .note-tag-chip.selected')).map(c=>({value:c.dataset.tag,type:'predefined'}));const custom=onboardCustomTags.map(v=>({value:v,type:'custom'}));const text=(byId('onboard-note-text')||{value:''}).value.trim().substring(0,120);return{tags:[...predefined,...custom],text}}
     function commitOnboardingNoteFields(wallyId,fields,timestamp){
         if(!fields||(fields.tags.length===0&&fields.text===''))return;
@@ -132,14 +129,23 @@
         document.querySelectorAll('#onboard-tag-chips .note-tag-chip').forEach(c=>{c.classList.toggle('selected',noteObj.tags.some(t=>t.type==='predefined'&&t.value===c.dataset.tag))});
         onboardCustomTags=noteObj.tags.filter(t=>t.type==='custom').map(t=>t.value);
         renderOnboardCustomTagChips();
-        const ta=byId('onboard-note-text');if(ta)ta.value=noteObj.text||''}
+        const ta=byId('onboard-note-text');if(ta)ta.value=noteObj.text||'';updateOnboardNoteSummary()}
+    const noteSummary=n=>[n.tags.map(t=>t.value).join(', '),n.text].filter(Boolean).join(' \u00b7 ');
+    // The main onboarding view keeps notes to one slim line each: what is already on
+    // file for this Wally, and what has been picked for this trailer.
     function updateOnboardingNotePreview(wallyId){
-        const preview=byId('onboarding-note-preview');if(!preview)return;
-        if(!wallyId||wallyId.length<3){preview.style.display='none';preview.innerHTML='';return}
-        const history=getNoteHistory(wallyId);
-        const noteObj=history.length?history[history.length-1]:null;
-        if(noteObj&&(noteObj.tags.length>0||noteObj.text)){
-            preview.style.display='block';
-            preview.innerHTML=`<div class="onboard-note-card"><div class="onboard-note-header"><div class="onboard-note-label"><i class="ph ph-note-pencil"></i> ${history.length} prior note${history.length>1?'s':''} on file</div><button class="onboard-note-edit-btn" onclick="copyPreviousNoteTags('${wallyId}')">Use These</button></div><div class="note-tags-display" style="margin-bottom:${noteObj.text?'6px':'0'}">${noteObj.tags.map(t=>`<span class="note-tag-inline"${''}>${t.value}</span>`).join('')}</div>${noteObj.text?`<div style="font-size:13px;color:var(--text-sub);margin-top:4px;">${noteObj.text}</div>`:''}</div>`
-        } else {
-            preview.style.display='none';preview.innerHTML=''}}
+        const line=byId('onboarding-note-preview'),full=byId('onboard-notes-onfile');if(!line||!full)return;
+        const history=wallyId&&wallyId.length>=3?getNoteHistory(wallyId):[],last=history[history.length-1];
+        const onFile=last&&(last.tags.length||last.text)?noteSummary(last):'';
+        full.innerHTML=onFile?`<button type="button" class="note-line" onclick="copyPreviousNoteTags('${wallyId}')"><i class="ph ph-note"></i><span>On file: ${escHTML(onFile)}</span><b>Use These</b></button>`:'';
+        const now=collectOnboardNoteFields(),picked=now.tags.length||now.text?noteSummary(now):'';
+        const row=(label,t)=>t?`<button type="button" class="note-line" onclick="openOnboardNotes()"><i class="ph ph-note"></i><span>${label}: ${escHTML(t)}</span><i class="ph ph-caret-right"></i></button>`:'';
+        line.innerHTML=row('On file',onFile)+row('New note',picked);
+        line.style.display=line.innerHTML?'block':'none';
+        const badge=byId('onboard-note-badge'),count=now.tags.length+(now.text?1:0);
+        badge.textContent=count;badge.style.display=count&&currentType==='Wally'?'flex':'none'}
+    function updateOnboardNoteSummary(){updateOnboardingNotePreview(byId('input-wally-id').value)}
+    function openOnboardNotes(){
+        const id=byId('input-wally-id').value;
+        setSheetDoor('onboard-notes',currentDoor,(id?'Wally '+id:'No number yet')+' \u00b7 saved when you start or stage');
+        updateOnboardNoteSummary();byId('onboard-notes-modal').style.display='flex'}

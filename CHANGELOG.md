@@ -1,5 +1,24 @@
 # Changelog
 
+### [7.41] - 2026-12-28
+
+**One window design.** All modals (both the `.modal-*` and the DOP tab's `.h-modal-*` sets) were rebuilt from the same parts: `.sheet-head`, `.sheet-card` with `.detail-row` / `.opt-row` / `.switch-row`, `.modal-field-group`, `.sheet-actions`. Inline styles in window markup are gone.
+
+- `--card-bg` / `--card-line` replace the near-identical gradients and the plain white cards, on tabs as well as windows.
+- Buttons: `.btn-primary` plus `.btn-secondary`, `.btn-stage`, `.btn-danger`. Removed `.btn-cancel`, `.btn-history`, `.modal-icon-btn`, `.h-modal-*` fields. Complete Unload is no longer red.
+- Native checkboxes are `input.switch`; DOP role and option emojis are Phosphor icons.
+- The Grace Period window has no close button on purpose: it needs an answer.
+
+**Door screen.** `js/door-options.js` (new, in `APP_FILES`): `openDoorOptions()`, `openDoorHistory()`, `setSheetDoor()`. Onboarding notes moved to `#onboard-notes-modal`; they are still saved by `confirmArrival()`. Closing a note opened from an active door returns to that door.
+
+**Log filter.**
+- `setLogFilter()` re-rendered the list but never the filter grid, so the highlight stayed on the old door. The window now edits `logFilterDraft` and re-renders on every tap; `#log-door-chips` filters directly from the tab.
+- Matching moved to `logMatches()`. `viewDoorLogs()` and `viewStatLogs()` start from a clean filter. The hour filters from the dashboard tiles are named in the filter bar. Unloaders found only in the logs are listed.
+
+**Fixes.** `setCpuReplacement()` could not be switched off. Opening a window no longer moves focus off a field that already has it. New Note, closed and reopened, no longer adds a second number field.
+
+**Tests:** new `test_door_options`, `test_log_filter`, `test_uniform_windows`.
+
 ### [7.40] - 2026-12-27
 
 **Start button opens Shift Options.** `#btn-shift-action` now calls `openShiftMenu()`, the sheet the live meter already used.

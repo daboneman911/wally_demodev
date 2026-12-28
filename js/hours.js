@@ -18,9 +18,9 @@
     // -- Constants ----------------------------------------
     // REQ3: HT_PRESET_NAMES removed -- htInitEmployees pulls from teamNames instead
     const HT_ROLES={
-        belt:{icon:'\u26a1',label:'Belt Tender',tagCls:'ht-tag-belt'},
-        bulk:{icon:'\u2699\ufe0f',label:'Bulk Sweep',tagCls:'ht-tag-bulk'},
-        unload:{icon:'\ud83d\udce6',label:'Unloader',tagCls:'ht-tag-unload'}
+        belt:{icon:'lightning',label:'Belt Tender',tagCls:'ht-tag-belt'},
+        bulk:{icon:'gear',label:'Bulk Sweep',tagCls:'ht-tag-bulk'},
+        unload:{icon:'package',label:'Unloader',tagCls:'ht-tag-unload'}
     };
     // Unloader counts the plan picker offers; every plan is N/2 (2 bulk sweep + 1 belt on top).
     const HT_DOP_PLANS=[5,6,7,8,9];
@@ -213,7 +213,7 @@
         ['belt','bulk','unload'].forEach(role=>{
             const emps=byRole[role];
             if(!emps.length)return;
-            html+='<div style="background:var(--border-light);border-radius:10px;padding:10px 12px;border-left:3px solid '+ROLE_COLORS[role]+';margin-bottom:4px;">';
+            html+='<div style="padding:10px 0;border-top:1px solid var(--card-line);">';
             html+='<div style="font-size:11px;font-weight:800;color:'+ROLE_COLORS[role]+';text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">'+ROLE_LABELS[role]+'</div>';
             emps.forEach(e=>{
                 const hrs=htCalcHours(e);
@@ -345,12 +345,13 @@
         if(emp.status==='active'&&hoursState.shiftStartTime)emp.startTime=new Date(hoursState.shiftStartTime);
         htSaveState();htRenderAll();
     }
+    function htOptRow(icon,label,sub,act,cls,end){
+        return`<div class="opt-row ht-role-option ${cls||''}" role="button" tabindex="0" onclick="${act}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
+            <span class="opt-icon"><i class="ph ph-${icon}"></i></span><span class="opt-text"><b>${label}</b><small>${sub}</small></span>${end||''}</div>`}
     // -- Options sheet (the row's more button) ----------------
     function htOpenOptions(id,view){
         const emp=hoursState.employees.find(e=>e.id===id);if(!emp)return;
-        const opt=(icon,label,sub,act,danger)=>`<div class="ht-role-option" role="button" tabindex="0" onclick="${act}">
-            <div class="ht-role-opt-icon">${icon}</div><div><div class="ht-role-opt-label"${danger?' style="color:var(--accent-red);"':''}>${label}</div>
-            <div class="ht-role-opt-sub">${sub}</div></div></div>`;
+        const opt=(icon,label,sub,act,danger)=>htOptRow(icon,label,sub,act,danger?'danger':'');
         const close="htCloseModal('ht-opts-modal');";
         const st=emp.status;
         document.getElementById('ht-opts-title').textContent=emp.name;
@@ -360,21 +361,21 @@
         const list=document.getElementById('ht-opts-list');
         if(view==='lines'){
             list.innerHTML='<div class="ht-line-grid">'+HT_OTHER_LINES.map(l=>`<button class="ht-line-btn" onclick="${close}htMoveEmployee(${id},'${l}')">${l}</button>`).join('')+'</div>'+
-                opt('←','Back','',`htOpenOptions(${id})`);
+                opt('arrow-left','Back','',`htOpenOptions(${id})`);
             htOpenModal('ht-opts-modal');return}
         let h='';
-        if(st==='inactive')h+=opt('▶️','Mark working','Put on the board now',`${close}htActivateEmployee(${id})`);
-        if(st==='active'||st==='cut')h+=opt('🔄','Role','Auto, Belt Tender, Bulk Sweep or Unloader',`${close}htOpenRoleModal(${id})`);
-        if(st==='cut')h+=opt('\ud83d\udd52','Edit times','Change the start and cut times',`${close}htOpenEditTimes(${id})`);
-        else if(st!=='moved')h+=opt('🕒','Start time',emp.customStartStr?'Set to '+emp.customStartStr:'Uses the shift start',`${close}htOpenCustomTime(${id})`);
-        if(emp.customStartStr&&st!=='moved')h+=opt('↩️','Use shift start','Clear the custom start time',`${close}htUseShiftStart(${id})`);
-        if(st==='active')h+=opt('✂️','Cut','Stop the clock',`${close}htCutEmployee(${id})`);
-        if(st==='cut')h+=opt('⏯️','Put back on the clock','Start a new stretch; the gap is not counted',`${close}htUncutEmployee(${id})`);
-        if(st==='active'||st==='cut')h+=opt('➡️','Move to another line','Stops the PS9 clock and keeps the hours',`htOpenOptions(${id},'lines')`);
-        if(st==='moved')h+=opt('⬅️','Return to PS9','Back on the PS9 clock; the time away is not counted',`${close}htReturnEmployee(${id})`);
-        h+=opt(emp.locked?'🔓':'🔒',emp.locked?'Unlock':'Lock',emp.locked?'Tapping the name works again':'Stops a tap on the name from changing them',`${close}htToggleLock(${id})`);
-        if(st!=='inactive')h+=opt('⏹️','Remove from shift','Off the board; their hours are cleared',`${close}htDeactivateEmployee(${id})`,true);
-        if(!isPermanentMember(emp.name))h+=opt('🗑️','Delete','Remove this added employee from the team',`${close}deleteTeamMember(${JSON.stringify(emp.name).replace(/"/g,'&quot;')})`,true);
+        if(st==='inactive')h+=opt('play-circle','Mark working','Put on the board now',`${close}htActivateEmployee(${id})`);
+        if(st==='active'||st==='cut')h+=opt('user-switch','Role','Auto, Belt Tender, Bulk Sweep or Unloader',`${close}htOpenRoleModal(${id})`);
+        if(st==='cut')h+=opt('clock','Edit times','Change the start and cut times',`${close}htOpenEditTimes(${id})`);
+        else if(st!=='moved')h+=opt('clock','Start time',emp.customStartStr?'Set to '+emp.customStartStr:'Uses the shift start',`${close}htOpenCustomTime(${id})`);
+        if(emp.customStartStr&&st!=='moved')h+=opt('arrow-u-up-left','Use shift start','Clear the custom start time',`${close}htUseShiftStart(${id})`);
+        if(st==='active')h+=opt('scissors','Cut','Stop the clock',`${close}htCutEmployee(${id})`);
+        if(st==='cut')h+=opt('play-pause','Put back on the clock','Start a new stretch; the gap is not counted',`${close}htUncutEmployee(${id})`);
+        if(st==='active'||st==='cut')h+=opt('arrow-right','Move to another line','Stops the PS9 clock and keeps the hours',`htOpenOptions(${id},'lines')`);
+        if(st==='moved')h+=opt('arrow-left','Return to PS9','Back on the PS9 clock; the time away is not counted',`${close}htReturnEmployee(${id})`);
+        h+=opt(emp.locked?'lock-open':'lock',emp.locked?'Unlock':'Lock',emp.locked?'Tapping the name works again':'Stops a tap on the name from changing them',`${close}htToggleLock(${id})`);
+        if(st!=='inactive')h+=opt('minus-circle','Remove from shift','Off the board; their hours are cleared',`${close}htDeactivateEmployee(${id})`,true);
+        if(!isPermanentMember(emp.name))h+=opt('trash','Delete','Remove this added employee from the team',`${close}deleteTeamMember(${JSON.stringify(emp.name).replace(/"/g,'&quot;')})`,true);
         list.innerHTML=h;
         htOpenModal('ht-opts-modal');
     }
@@ -536,22 +537,13 @@
         const avail=htGetAvailableRoles(id);
         const cur=emp.manualRole||'auto';
         const opts=[
-            {key:'auto',icon:'\ud83d\udd04',label:'Auto (Rank-Based)',sub:'System assigns based on hours and DOP',disabled:false},
-            {key:'belt',icon:'\u26a1',label:'Belt Tender',sub:avail.belt?'Assign as Belt Tender':'Belt already assigned',disabled:!avail.belt},
-            {key:'bulk',icon:'\u2699\ufe0f',label:'Bulk Sweep',sub:avail.bulk?'Assign as Bulk Sweep':'Bulk slots full (2/2)',disabled:!avail.bulk},
-            {key:'unload',icon:'\ud83d\udce6',label:'Unloader',sub:'Assign as Unloader',disabled:false}
+            {key:'auto',icon:'arrows-clockwise',label:'Auto (Rank-Based)',sub:'System assigns based on hours and DOP',disabled:false},
+            {key:'belt',icon:'lightning',label:'Belt Tender',sub:avail.belt?'Assign as Belt Tender':'Belt already assigned',disabled:!avail.belt},
+            {key:'bulk',icon:'gear',label:'Bulk Sweep',sub:avail.bulk?'Assign as Bulk Sweep':'Bulk slots full (2/2)',disabled:!avail.bulk},
+            {key:'unload',icon:'package',label:'Unloader',sub:'Assign as Unloader',disabled:false}
         ];
-        document.getElementById('ht-role-options').innerHTML=opts.map(o=>`
-            <div class="ht-role-option ${o.disabled?'ht-role-disabled':''} ${cur===o.key?'sel-'+o.key:''}"
-                 onclick="${o.disabled?'':'htApplyManualRole(\''+o.key+'\')'}">
-              <div class="ht-role-opt-icon" style="${o.disabled?'opacity:0.35;':''}">${o.icon}</div>
-              <div>
-                <div class="ht-role-opt-label" style="${o.disabled?'color:var(--text-muted);':''}">${o.label}</div>
-                <div class="ht-role-opt-sub" style="${o.disabled?'color:var(--text-muted);':''}">${o.sub}</div>
-              </div>
-              ${cur===o.key?'<i class="ph ph-check-circle" style="margin-left:auto;color:var(--accent-green);font-size:20px;"></i>':''}
-              ${o.disabled?'<i class="ph ph-lock" style="margin-left:auto;color:var(--text-muted);font-size:18px;"></i>':''}
-            </div>`).join('');
+        document.getElementById('ht-role-options').innerHTML=opts.map(o=>htOptRow(o.icon,o.label,o.sub,o.disabled?'':"htApplyManualRole('"+o.key+"')",o.disabled?'disabled':'',
+            o.disabled?'<i class="ph ph-lock"></i>':cur===o.key?'<i class="ph ph-check-circle on"></i>':'')).join('');
         htOpenModal('ht-role-modal');
     }
     function htApplyManualRole(key){
@@ -575,7 +567,7 @@
         const emps=hoursState.employees.filter(e=>e.role===role&&(e.status==='active'||e.status==='cut'));
         document.getElementById('ht-breakdown-title').textContent=ROLE_LABELS[role]+' Hours';
         const totalHrs=emps.length*elapsed;
-        let html='<div style="background:var(--border-light);border-radius:12px;padding:14px 16px;margin-bottom:8px;">';
+        let html='<div class="sheet-card" style="padding:14px 16px;">';
         html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
         html+='<span style="font-size:12px;font-weight:700;color:'+ROLE_COLORS[role]+';text-transform:uppercase;letter-spacing:0.5px;">'+ROLE_LABELS[role]+'</span>';
         html+='<span style="font-size:22px;font-weight:900;color:'+ROLE_COLORS[role]+';">'+htFmtHrs(totalHrs)+'h</span>';
@@ -586,7 +578,7 @@
                 const h=htCalcHours(e);
                 const isPinned=!!e.manualRole;
                 const isDefault=false;
-                html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);">';
+                html+='<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--card-line);">';
                 html+='<div style="width:8px;height:8px;border-radius:50%;background:'+ROLE_COLORS[role]+';flex-shrink:0;"></div>';
                 html+='<div style="flex:1;">';
                 html+='<div style="font-size:14px;font-weight:700;color:var(--text-main);">'+e.name+'</div>';
@@ -747,8 +739,8 @@
         if(roleCfg)meta+='<span class="ht-role-tag '+roleCfg.tagCls+'">'+roleCfg.label+'</span>';
         if(emp.status==='cut')meta+='<span class="ht-cut-badge">Cut</span>';
         if(isMoved)meta+='<span class="ht-moved-tag">→ '+escHTML(emp.movedTo||'')+'</span>';
-        if(emp.manualRole)meta+='<span class="ht-tag-manual">📌 Pinned</span>';
-        if(emp.locked)meta+='<span class="ht-lock-tag">🔒 Locked</span>';
+        if(emp.manualRole)meta+='<span class="ht-tag-manual"><i class="ph ph-push-pin"></i> Pinned</span>';
+        if(emp.locked)meta+='<span class="ht-lock-tag"><i class="ph ph-lock"></i> Locked</span>';
         if(future)meta+='<span class="ht-sched-tag">Starts '+htFmtTimeShort(emp.startTime)+'</span>';
         else if((emp.status==='cut'||isMoved)&&emp.startTime&&emp.cutTime)meta+='<span class="ht-emp-ts">'+htFmtTimeShort(emp.startTime)+'–'+htFmtTimeShort(new Date(emp.cutTime))+'</span>';
         else if(startTs)meta+='<span class="ht-emp-ts">'+startTs+'</span>';
@@ -780,7 +772,7 @@
         }
         return'<div class="'+rowCls+'" id="ht-row-'+emp.id+'" '+rowClick+'>'+
             '<div class="ht-rank">'+rankTxt+'</div>'+
-            '<div class="ht-role-icon">'+( roleCfg?roleCfg.icon:'\u00b7')+'</div>'+
+            '<div class="ht-role-icon">'+( roleCfg?'<i class="ph ph-'+roleCfg.icon+'"></i>':'\u00b7')+'</div>'+
             '<div class="ht-emp-info" onclick="htTapEmployee('+emp.id+')" role="button" tabindex="0" aria-label="'+escHTML(emp.name)+(emp.status==='inactive'?', tap to put on the board':emp.status==='active'?', tap to take off the board':'')+'">'+
                 '<div class="ht-emp-name">'+escHTML(emp.name)+'</div>'+
                 '<div class="ht-emp-meta">'+meta+'</div>'+
@@ -875,7 +867,7 @@
             if(title){if(!title.id)title.id='hmt-'+Math.random().toString(36).substr(2,6);sheet.setAttribute('aria-labelledby',title.id);}
         });
         // Auto-focus first focusable element in .modal-overlay when display:flex
-        const focusFirst=sheet=>{const f=sheet.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])');if(f.length)setTimeout(()=>f[0].focus(),350);};
+        const focusFirst=sheet=>{const f=sheet.querySelectorAll('.modal-close-btn,button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])');if(f.length)setTimeout(()=>{if(!sheet.contains(document.activeElement))f[0].focus()},350);};
         document.querySelectorAll('.modal-overlay').forEach(el=>{
             new MutationObserver(muts=>{muts.forEach(m=>{if(m.attributeName==='style'&&el.style.display==='flex'){const s=el.querySelector('.modal-sheet');if(s)focusFirst(s);}});}).observe(el,{attributes:true,attributeFilter:['style']});
         });

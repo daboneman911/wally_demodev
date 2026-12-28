@@ -219,10 +219,10 @@
         const completedC=shiftLogs.filter(l=>l.status==='completed'&&l.type==='CPU').length;
         const summaryEl=byId('end-shift-summary');
         summaryEl.innerHTML=`
-            <div style="display:flex;justify-content:space-between;font-size:14px;"><span style="color:var(--text-muted);font-weight:600;">Wallies completed</span><span style="font-weight:800;">${completedW}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:14px;"><span style="color:var(--text-muted);font-weight:600;">CPUs completed</span><span style="font-weight:800;">${completedC}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:14px;border-top:1px solid var(--bg);padding-top:8px;margin-top:2px;"><span style="color:var(--accent-red);font-weight:600;">Active bays remaining</span><span style="font-weight:800;color:var(--accent-red);">${activeCt+stagedCt}</span></div>
-            `+(htBuildBreakdown()?`<div style="margin-top:8px;">${htBuildBreakdown()}</div>`:'');
+            <div class="detail-row"><span class="detail-label">Wallies completed</span><span class="detail-value">${completedW}</span></div>
+            <div class="detail-row"><span class="detail-label">CPUs completed</span><span class="detail-value">${completedC}</span></div>
+            <div class="detail-row"><span class="detail-label">Active bays remaining</span><span class="detail-value stat-alert">${activeCt+stagedCt}</span></div>
+            `+(htBuildBreakdown()?`<div style="padding:12px 16px 4px;">${htBuildBreakdown()}</div>`:'');
         const shareTotalChk=byId('chk-share-total');if(shareTotalChk)shareTotalChk.checked=false;
         byId('end-shift-modal').style.display='flex'}
 

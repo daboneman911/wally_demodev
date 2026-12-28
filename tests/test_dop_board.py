@@ -123,7 +123,7 @@ with sync_playwright() as p:
     # 6. options sheet
     def options(name):
         pg.evaluate("(n)=>htOpenOptions(hoursState.employees.find(e=>e.name===n).id)", name)
-        return pg.eval_on_selector_all('#ht-opts-list .ht-role-opt-label', 'l=>l.map(x=>x.textContent)')
+        return pg.eval_on_selector_all('#ht-opts-list .opt-text b', 'l=>l.map(x=>x.textContent)')
     o_active = options('Russell')
     o_moved = (pg.evaluate("()=>htMoveEmployee(hoursState.employees.find(e=>e.name==='Russell').id,'PS2')"), options('Russell'))[1]
     o_inactive = options('Luis')
