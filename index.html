@@ -93,6 +93,8 @@
         <div id="active-trailers-grid" class="bays-grid"></div>
         <div class="section-label">Open Bays<span id="open-bays-avg-idle" class="avg-idle-label"></span></div>
         <div id="open-bays-grid" class="bays-grid"></div>
+        <!-- NIGHT SHIFT VIEW: one grid of doors in place of the two above (js/night-view.js) -->
+        <div class="night-only"><div class="night-head"><span>Doors</span><span id="night-doors-sum"></span></div><div id="night-doors" class="night-doors"></div></div>
         </div>
     </div>
     <div id="tab-logs" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-logs" tabindex="0">
@@ -145,6 +147,8 @@
                     <div class="settings-row"><span class="settings-label">Enable Grace Period</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Enable Grace Period" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('en-window')" id="switch-en-window" onclick="toggleSwitch('en-window')"></div></div>
                     <div class="settings-note" id="grace-window-note" style="border-top:1px solid var(--bg);padding-top:14px;">When enabled, Wallies completed in the first 10 minutes after each hour boundary can be counted toward the previous hour.</div>
                 </div>
+                <div class="settings-group"><div class="settings-row"><span class="settings-label">Dashboard View</span><div class="type-selector view-picker" role="group" aria-label="Dashboard View"><button type="button" class="type-opt" id="view-default" onclick="setDashboardView('default')">Default</button><button type="button" class="type-opt" id="view-night" onclick="setDashboardView('night')">Night Shift</button></div></div></div>
+                <div class="settings-note" style="padding-top:4px;">Night Shift is a dark dashboard that shows each door's trailer, unloader and minutes. It is a preview we are still working on. Switch back any time; nothing else changes.</div>
                 <div class="settings-group"><div class="settings-row"><span class="settings-label">CPU Only Mode</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="CPU Only Mode" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('cpu-only')" id="switch-cpu-only" onclick="toggleSwitch('cpu-only')"></div></div></div>
                 <div class="settings-note" style="padding-top:4px;">When on, onboarding a door goes straight to CPU and hides the Wally option. Everything else works the same. You can also switch it by tapping the Start Shift button, or the hours meter during a shift. Press and hold is a shortcut.</div>
                 <div class="settings-group"><div class="settings-row"><span class="settings-label">Auto Start &amp; End Shift</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Auto Start and End Shift" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('auto-shift')" id="switch-auto-shift" onclick="toggleSwitch('auto-shift')"></div></div></div>
@@ -617,6 +621,7 @@
 <script src="js/logstats.js"></script>
 <script src="js/doors.js"></script>
 <script src="js/door-options.js"></script>
+<script src="js/night-view.js"></script>
 <script src="js/boot.js"></script>
 <script src="js/hours.js"></script>
 

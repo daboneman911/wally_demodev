@@ -595,6 +595,71 @@
         .toggle-switch:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px;border-radius:14px}
         .ht-kpi-card:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px}
 
+        /* ── NIGHT SHIFT VIEW ─────────────────────────────────
+           Settings > Dashboard View. Home tab only: every rule hangs off body.view-night,
+           so the default view never sees any of this. */
+        .view-picker{margin:0;flex-shrink:0;width:176px}
+        .view-picker .type-opt{border:none;padding:9px 4px;font-family:inherit;font-size:13px;white-space:nowrap}
+        .view-picker .type-opt:not(.selected){background:none}
+        .night-only{display:none}
+        .view-night{--n-card:#162033;--n-line:#26334d;--n-text:#f1f5f9;--n-sub:#9fb0ca;--n-teal:#2dd4bf;--n-red:#f87171}
+        .view-night .app-container:has(#tab-dashboard.active){background:radial-gradient(120% 60% at 50% 0%,#1b2a4a 0%,#0b1120 60%)}
+        .view-night .app-container:has(#tab-dashboard.active)~.tab-bar,.view-night .app-container:has(#tab-dashboard.active) .tab-bar{background:rgba(22,32,51,0.94);border-color:var(--n-line)}
+        .view-night:has(#tab-dashboard.active) .tab-btn{color:var(--n-sub)}
+        .view-night:has(#tab-dashboard.active) .tab-btn.active{color:var(--n-teal)}
+        .view-night #tab-dashboard .night-only{display:block}
+        .view-night #tab-dashboard .section-label,.view-night #tab-dashboard .bays-grid,.view-night #tab-dashboard .stat-card-bar{display:none}
+        .view-night .nameplate{background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:4px 0 0;margin:0}
+        .view-night .nameplate-title{color:var(--n-text)}
+        .view-night .nameplate-sub,.view-night .nameplate-obs{color:var(--n-sub)}
+        .view-night .nameplate-obs .obs-name{color:var(--n-text)}
+        .view-night .nameplate-obs.done .obs-name{color:#34d399}
+        .view-night .nameplate-actions{height:148px;margin:0}
+        .view-night .nameplate-actions .btn-shift,.view-night .nameplate-actions .shift-meter{width:128px;height:128px;min-width:0;border-radius:50%;padding:0;justify-content:center}
+        .view-night .btn-shift.start{flex-direction:column;gap:3px;background:var(--n-teal);color:#042f2e;font-size:15px;font-weight:900;box-shadow:0 0 40px rgba(45,212,191,0.4)}
+        .view-night .btn-shift.start:active{background:#14b8a6}
+        .view-night .btn-shift i{font-size:36px}
+        .view-night .shift-meter{align-items:center;gap:5px;background:var(--n-card);border:7px solid var(--n-teal);animation:none!important;box-shadow:0 0 34px rgba(45,212,191,0.25)}
+        .view-night .shift-meter.under{border-color:var(--n-red);box-shadow:0 0 34px rgba(248,113,113,0.25)}
+        .view-night .shift-meter-dash{display:none}
+        .view-night .shift-meter-line:not(.pph){flex-direction:column-reverse;align-items:center;gap:1px}
+        .view-night .shift-meter-lbl{width:auto;color:var(--n-sub)}
+        .view-night .shift-meter-val{margin:0;color:var(--n-text)}
+        .view-night .shift-meter-line:not(.pph) .shift-meter-val{font-size:31px;line-height:1;letter-spacing:-1.2px}
+        .view-night .shift-meter-line.pph .shift-meter-val{color:var(--n-teal)}
+        .view-night .shift-meter.under .shift-meter-line.pph .shift-meter-val{color:var(--n-red)}
+        .view-night .shift-meter.no-count .shift-meter-line.pph .shift-meter-val{color:var(--n-sub)}
+        .view-night .nameplate-actions .cpu-only-tag{top:0;right:-6px;border-color:#0b1120}
+        .view-night .stat-card{background:var(--n-card);border-color:var(--n-line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:0;padding:10px 13px;flex-direction:column-reverse;gap:2px}
+        .view-night .stat-label{color:var(--n-sub);text-transform:none;font-size:12px;font-weight:700;letter-spacing:0;margin:0}
+        .view-night .stats-grid .stat-value{color:var(--n-text);font-size:25px;letter-spacing:-0.8px}
+        /* Wallies and CPUs sit either side of the round Start button. */
+        .view-night .stats-grid:not(.stats-grid-3){display:flex;justify-content:space-between;height:0;margin:0;transform:translateY(-111px)}
+        .view-night .stats-grid:not(.stats-grid-3) .stat-card{width:96px;height:74px;justify-content:center;align-items:center;background:none;border:none}
+        .view-night .stats-grid:not(.stats-grid-3) .stat-value{font-size:34px;text-align:center}
+        .view-night .stats-grid-3{margin:2px 0 0}
+        .night-head{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 11px;font-size:15px;font-weight:800;color:var(--n-text)}
+        .night-head #night-doors-sum{font-size:12px;font-weight:700;color:var(--n-sub)}
+        .night-head #night-doors-sum.alert{color:var(--n-red)}
+        .night-doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 5px}
+        .night-door{--c:#64748b;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0;border:none;background:none;font-family:inherit;color:var(--n-text);cursor:pointer;touch-action:manipulation;transition:transform 0.15s}
+        .night-door:active{transform:scale(0.95)}
+        .night-door.ok{--c:#34d399}.night-door.warn{--c:#fb923c}.night-door.crit,.night-door.idle{--c:#f87171}.night-door.staged{--c:#60a5fa}
+        .night-door.off{opacity:0.45}
+        .night-ring{position:relative;width:76px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+        .night-ring svg{position:absolute;inset:0}
+        .night-ring circle{fill:none;stroke:#26344f;stroke-width:5}
+        .night-ring .arc{stroke:var(--c);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+        .night-ring b{font-size:23px;font-weight:900;line-height:1.05;letter-spacing:-0.8px;color:#fb923c}
+        .night-ring .night-num-9{color:#34d399}.night-ring .night-num-10,.night-ring .night-num-12{color:#a78bfa}
+        .night-ring em{font-style:normal;font-size:12.5px;font-weight:800;line-height:1.2;color:var(--c)}
+        .night-door.open em,.night-door.off em{color:var(--n-sub)}
+        .night-type{position:absolute;right:-2px;bottom:-1px;width:21px;height:21px;border-radius:50%;background:var(--n-text);color:#0b1120;border:2px solid #0b1120;font-style:normal;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}
+        .night-note{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fbbf24;border:2px solid #0b1120}
+        .night-l1,.night-l2{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .night-l1{margin-top:6px;font-size:12.5px;font-weight:800;letter-spacing:-0.2px}
+        .night-l2{margin-top:1px;font-size:12px;font-weight:600;color:var(--n-sub)}
+
         /* ── MODAL UTILITIES ──────────────────────────────── */
         .pph-diff{font-size:14px;font-weight:800;padding:4px 10px;border-radius:12px;background:var(--border);color:var(--text-main);transition:background 0.15s,color 0.15s}
         .pph-diff.under{background:var(--accent-green-bg);color:var(--accent-green)}
