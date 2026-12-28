@@ -2,6 +2,12 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.39:
+- New: press and hold the Start Shift button to turn CPU Only Mode on or
+  off. During a shift, hold the hours meter instead. A normal tap works
+  the same as before.
+- New: a blue CPU tag sits on the button or meter while CPU Only Mode is on.
+
 v7.38:
 - New: fix the times on a finished log. Tap the pencil on a log and change
   Arrived, Labor Start or Finished. Idle, dwell and unload time update as

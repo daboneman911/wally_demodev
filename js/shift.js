@@ -71,6 +71,34 @@
         if(shiftState==='idle')openStartShiftConfirm();
         else openEndShiftModal()}
 
+    // Press and hold the Start button (or the meter that replaces it) to switch CPU Only
+    // Mode. A normal tap still does what it always did: the click after a hold is dropped.
+    const CPU_HOLD_MS=600;
+    let cpuToastTimer=null;
+    function updateCpuOnlyTag(){byId('nameplate-actions').classList.toggle('cpu-only',!!config.cpuOnly)}
+    function holdToggleCpuOnly(){
+        toggleSwitch('cpu-only');
+        if(navigator.vibrate)navigator.vibrate(30);
+        const t=byId('cpu-mode-toast');
+        t.textContent='CPU Only Mode '+(config.cpuOnly?'on':'off');
+        t.classList.add('visible');
+        clearTimeout(cpuToastTimer);cpuToastTimer=setTimeout(()=>t.classList.remove('visible'),2000)}
+    function initCpuHold(){
+        const box=byId('nameplate-actions');
+        let timer=null,x=0,y=0,held=false;
+        const cancel=()=>{clearTimeout(timer);timer=null};
+        box.addEventListener('pointerdown',e=>{
+            cancel();held=false;
+            if(!e.isPrimary||e.button||!e.target.closest('.btn-shift,.shift-meter'))return;
+            x=e.clientX;y=e.clientY;
+            timer=setTimeout(()=>{timer=null;held=true;holdToggleCpuOnly()},CPU_HOLD_MS)});
+        // Sliding off or starting a scroll is not a hold.
+        window.addEventListener('pointermove',e=>{if(timer&&Math.hypot(e.clientX-x,e.clientY-y)>12)cancel()});
+        window.addEventListener('pointerup',()=>{cancel();if(held)setTimeout(()=>{held=false},400)});
+        window.addEventListener('pointercancel',()=>{cancel();held=false});
+        box.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);
+        box.addEventListener('contextmenu',e=>e.preventDefault())}
+
     // Tapping the running meter offers the two things you'd want mid-shift.
     function openShiftMenu(){
         if(shiftState==='idle')return;
@@ -264,7 +292,7 @@
     function handleMoveCount(countAsCompletion){closeModal('move-count-modal');moveDoor(pendingMoveDest,countAsCompletion);pendingMoveDest=null}
     function openAddUnloaderModal(){byId('input-new-unloader-name').value='';byId('add-unloader-modal').style.display='flex';setTimeout(()=>{byId('input-new-unloader-name').focus()},100)}
     function confirmAddUnloader(){const raw=byId('input-new-unloader-name').value.trim();if(!raw)return alert("Please enter a name");const formatted=formatPersonName(raw);if(teamHasName(formatted)){alert(`"${formatted}" is already on the team list.`);return}teamNames.push(formatted);refreshTeamNamesSorted();saveTeam();populateUnloaderSelect();renderTeamManagement();htReconcileRoster();closeModal('add-unloader-modal');showSaveToast()}
-    function init(){console.log(`Wally Dashboard v${APP_VERSION} initialized`);doors=loadJSON('ps9_doors',isObject,()=>({}));for(let i=DOORS_START;i<=DOORS_END;i++){if(!doors[i])doors[i]={status:'empty',start:0,laborStart:null,id:'',type:'',unloader:'',unavailable:false,lastCompletionTime:null,assignments:[]};else if(doors[i].laborStart===undefined)doors[i].laborStart=doors[i].start||null}byId('active-trailers-grid').addEventListener('click',(e)=>{const btn=e.target.closest('.bay-circle');if(btn)openActiveDetails(parseInt(btn.dataset.door))});byId('open-bays-grid').addEventListener('click',(e)=>{const btn=e.target.closest('.bay-circle');if(btn)openArrivalModal(parseInt(btn.dataset.door))});const searchInput=byId('log-search');if(searchInput)searchInput.addEventListener('input',debounce(()=>renderLogs(),300));const notesSearch=byId('notes-search');if(notesSearch)notesSearch.addEventListener('input',debounce(()=>renderNotesList(),300));loadNotes();loadPreferences();loadPphLog();loadObsState();loadChecklistState();loadShiftState();migrateShiftSchedule();syncShiftStartToSchedule();initAttributionSettings();const shiftStart=localStorage.getItem('ps9_shift_start')||"20:00";lastSortStartTime=localStorage.getItem('ps9_last_sort_start');isFirstOnboard=localStorage.getItem('ps9_is_first_onboard')==='true';historyLog=loadJSON('ps9_history',isArray,()=>[]);if(Array.isArray(historyLog)){const now=Date.now(),ONE_DAY_MS=24*60*60*1000;let pruned=false;historyLog=historyLog.filter(l=>{if(!l.end)return true;if(now-l.end>ONE_DAY_MS){pruned=true;return false}if(!l.dateKey)l.dateKey=dateKeyFromTs(l.end);if(l.completionHour==null)l.completionHour=getCompletionHour(l.end-(l.statOffset||0));if(!l.cpuOptions)l.cpuOptions=[];if(!l.status)l.status='completed';if(!l.assistants)l.assistants=[];if(!l.shiftKey)l.shiftKey=shiftKeyFromTs(l.end);return true});if(pruned)saveHistory()}teamNames=loadJSON('ps9_team',v=>isNameList(v)&&v.length>0,()=>[...DEFAULT_TEAM]);refreshTeamNamesSorted();migrateTeamRoster();const startInput=byId('setting-shift-start');if(startInput)startInput.value=getShiftStartTime();populateUnloaderSelect();renderTeamManagement();renderShiftSchedule();obsEnsureToday();obsRenderAll();checklistRenderAll();renderDashboard();updateNameplate();setTimeout(()=>{updateAttributionUI();setupAttributionSlider();updateOfflineStatus()},100);startDashboardRefresh();window.addEventListener('online',processWebhookQueue);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(syncShiftStartToSchedule()){renderShiftSchedule();renderDashboard();updateNameplate()}autoShiftTick()});processWebhookQueue();{const sw=byId('switch-auto-shift');if(sw){const on=autoShiftEnabled();sw.classList.toggle('checked',on);sw.setAttribute('aria-checked',String(on))}}autoShiftTick();setInterval(autoShiftTick,30000)}
+    function init(){console.log(`Wally Dashboard v${APP_VERSION} initialized`);doors=loadJSON('ps9_doors',isObject,()=>({}));for(let i=DOORS_START;i<=DOORS_END;i++){if(!doors[i])doors[i]={status:'empty',start:0,laborStart:null,id:'',type:'',unloader:'',unavailable:false,lastCompletionTime:null,assignments:[]};else if(doors[i].laborStart===undefined)doors[i].laborStart=doors[i].start||null}byId('active-trailers-grid').addEventListener('click',(e)=>{const btn=e.target.closest('.bay-circle');if(btn)openActiveDetails(parseInt(btn.dataset.door))});byId('open-bays-grid').addEventListener('click',(e)=>{const btn=e.target.closest('.bay-circle');if(btn)openArrivalModal(parseInt(btn.dataset.door))});const searchInput=byId('log-search');if(searchInput)searchInput.addEventListener('input',debounce(()=>renderLogs(),300));const notesSearch=byId('notes-search');if(notesSearch)notesSearch.addEventListener('input',debounce(()=>renderNotesList(),300));loadNotes();loadPreferences();updateCpuOnlyTag();initCpuHold();loadPphLog();loadObsState();loadChecklistState();loadShiftState();migrateShiftSchedule();syncShiftStartToSchedule();initAttributionSettings();const shiftStart=localStorage.getItem('ps9_shift_start')||"20:00";lastSortStartTime=localStorage.getItem('ps9_last_sort_start');isFirstOnboard=localStorage.getItem('ps9_is_first_onboard')==='true';historyLog=loadJSON('ps9_history',isArray,()=>[]);if(Array.isArray(historyLog)){const now=Date.now(),ONE_DAY_MS=24*60*60*1000;let pruned=false;historyLog=historyLog.filter(l=>{if(!l.end)return true;if(now-l.end>ONE_DAY_MS){pruned=true;return false}if(!l.dateKey)l.dateKey=dateKeyFromTs(l.end);if(l.completionHour==null)l.completionHour=getCompletionHour(l.end-(l.statOffset||0));if(!l.cpuOptions)l.cpuOptions=[];if(!l.status)l.status='completed';if(!l.assistants)l.assistants=[];if(!l.shiftKey)l.shiftKey=shiftKeyFromTs(l.end);return true});if(pruned)saveHistory()}teamNames=loadJSON('ps9_team',v=>isNameList(v)&&v.length>0,()=>[...DEFAULT_TEAM]);refreshTeamNamesSorted();migrateTeamRoster();const startInput=byId('setting-shift-start');if(startInput)startInput.value=getShiftStartTime();populateUnloaderSelect();renderTeamManagement();renderShiftSchedule();obsEnsureToday();obsRenderAll();checklistRenderAll();renderDashboard();updateNameplate();setTimeout(()=>{updateAttributionUI();setupAttributionSlider();updateOfflineStatus()},100);startDashboardRefresh();window.addEventListener('online',processWebhookQueue);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(syncShiftStartToSchedule()){renderShiftSchedule();renderDashboard();updateNameplate()}autoShiftTick()});processWebhookQueue();{const sw=byId('switch-auto-shift');if(sw){const on=autoShiftEnabled();sw.classList.toggle('checked',on);sw.setAttribute('aria-checked',String(on))}}autoShiftTick();setInterval(autoShiftTick,30000)}
     function updateShiftSummaryBar(){
         const{shiftStart}=getShiftTimeWindows();
         const now=Date.now();
