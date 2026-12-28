@@ -42,7 +42,7 @@ with sync_playwright() as p:
 
     # ---- Observation row mirrors the tracker ----
     obs_i = TASKS.index('Observation')
-    who = pg.evaluate("()=>obsToday().name")
+    who = pg.evaluate("()=>{obsEnsureToday();checklistRenderAll();return obsToday().name}")   # weekends have no pick
     meta = pg.eval_on_selector_all('#checklist-items .cl-meta', 'e=>e.map(x=>x.textContent)')
     ok &= meta == [who]
     print(f"\nObservation row names tonight's observee ({who!r}): {meta == [who]}")

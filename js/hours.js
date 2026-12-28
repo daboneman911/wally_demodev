@@ -143,10 +143,10 @@
     // subtracted, so a reinstated employee resumes from the hours they had already
     // accumulated and starts adding again from that moment.
     function htPausedHours(emp){return Math.max(0,(emp.pausedMs||0))/3600000}
-    function htCalcHours(emp){
+    function htCalcHours(emp,at){
         if(emp.status==='cut'||emp.status==='moved')return emp.frozenHours||0;
         if(emp.status!=='active'||!emp.startTime)return 0;
-        return Math.max(0,htSpanHours(emp.startTime.getTime(),Date.now())-htPausedHours(emp));
+        return Math.max(0,htSpanHours(emp.startTime.getTime(),at||Date.now())-htPausedHours(emp));
     }
     function htFmtHrs(h){return h.toFixed(2);}
 
@@ -176,11 +176,11 @@
     }
 
     // -- REQ2: htEndShift -- called by Wally's confirmEndShift -------------
-    function htEndShift(){
+    function htEndShift(at){
         if(!hoursState.shiftStarted)return;
-        const endNow=Date.now();
+        const endNow=at||Date.now();
         hoursState.employees.forEach(e=>{
-            if(e.status==='active'){e.frozenHours=htCalcHours(e);e.cutTime=endNow;e.status='cut';}
+            if(e.status==='active'){e.frozenHours=htCalcHours(e,endNow);e.cutTime=endNow;e.status='cut';}
         });
         hoursState.shiftEnded=true;
         htSaveState();

@@ -1,7 +1,7 @@
 """Dashboard idle timers (v7.25).
 
 1. An empty door shows its idle time (completion -> now) in a readable timer.
-2. Past 10 minutes during a running shift: red timer and a red ring; just under, not yet.
+2. Past 10 minutes during a running shift: yellow card with the word Idle; just under, not yet.
 3. Works on every door 9-16.
 4. "Avg idle Xm" next to Open Bays: average of this shift's completed gaps, red over 10.
 5. After End Shift: no red alerts and no average label.
@@ -23,9 +23,9 @@ def onboard(pg, door, wid):
 
 
 def timer(pg, door):
-    return pg.evaluate("""(d)=>{const b=document.querySelector(`#open-bays-grid .bay-circle[data-door="${d}"]`);
-        if(!b)return null;const t=b.querySelector('.bay-timer');
-        return {text:t?t.textContent:null,red:!!(t&&t.classList.contains('alert')),ring:b.classList.contains('idle-alert')}}""", door)
+    return pg.evaluate("""(d)=>{const b=document.querySelector(`#door-grid [data-door="${d}"]`);
+        if(!b)return null;const t=b.querySelector('.door-ring em');
+        return {text:t?t.textContent:null,red:b.classList.contains('st-idle'),ring:/Idle/.test((b.querySelector('.door-tag')||{}).textContent)}}""", door)
 
 
 with sync_playwright() as p:
@@ -94,7 +94,7 @@ with sync_playwright() as p:
     # 5. End Shift: no alerts, no average
     pg.clock.set_system_time(T(23, 0)); pg.evaluate("()=>confirmEndShift(true)")
     pg.evaluate("()=>renderDashboard()")
-    reds = pg.evaluate("()=>document.querySelectorAll('.idle-alert,.bay-timer.alert').length")
+    reds = pg.evaluate("()=>document.querySelectorAll('#door-grid .st-idle').length")
     lbl = pg.inner_text('#open-bays-avg-idle')
     good = reds == 0 and lbl == ''
     ok &= good

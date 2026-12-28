@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{wallyNotes['5589']=[{tags:[{value:'TIRES',type:'predefined'}],text:'<b>loose</b>',timestamp:1}];renderDashboard()}")
 
     # open door
-    pg.click('#open-bays-grid .bay-12')
+    pg.click('#door-grid [data-door=\"12\"]')
     s.check('header', (pg.inner_text('#modal-door-num'), pg.inner_text('#modal-door-sub')), ('12', 'Open \u00b7 idle 14m'))
     order = pg.evaluate("()=>['input-wally-id','select-unloader','input-onboard-time','btn-start-unload','btn-stage'].map(i=>byId(i).getBoundingClientRect()).every((r,i,a)=>!i||r.top>a[i-1].top||r.left>a[i-1].left)")
     s.check('number, unloader, time, Start, Stage', order, True)
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     s.check('notes saved on start', pg.evaluate("()=>[doors[12].id,noteSummary(getNoteObj('5589'))]"), ['5589', 'GAYLORDS \u00b7 Back half'])
 
     # door in use
-    pg.click('#active-trailers-grid .bay-12')
+    pg.click('#door-grid [data-door=\"12\"]')
     s.check('active header', (pg.inner_text('#detail-door-title'), pg.inner_text('#detail-door-sub')), ('Unloading', 'Wally 5589 \u00b7 0m'))
     pg.click('#active-detail-modal .sheet-opts-btn')
     s.check('active rows', rows(), ['notes', 'edit', 'move', 'history'])
@@ -50,13 +50,13 @@ with sync_playwright() as p:
     s.check('edit opens', (shown('edit-active-modal'), shown('edit-active-account-row')), (True, False))
     pg.select_option('#edit-active-door-select', '13'); pg.click('#edit-active-modal >> text=Save Changes')
     s.check('moved to 13', pg.evaluate("()=>[doors[12].status,doors[13].id]"), ['empty', '5589'])
-    pg.click('#active-trailers-grid .bay-13'); pg.click('#active-detail-modal .sheet-opts-btn'); pg.click('#opt-move')
+    pg.click('#door-grid [data-door=\"13\"]'); pg.click('#active-detail-modal .sheet-opts-btn'); pg.click('#opt-move')
     s.check('move opens', shown('move-menu-modal'), True); pg.click('#move-menu-modal .modal-close-btn')
 
     # unavailable, and back
-    pg.click('#open-bays-grid .bay-16'); pg.click('#input-modal .sheet-opts-btn'); pg.click('#opt-unavailable')
+    pg.click('#door-grid [data-door=\"16\"]'); pg.click('#input-modal .sheet-opts-btn'); pg.click('#opt-unavailable')
     s.check('unavailable', pg.evaluate("()=>doors[16].unavailable"), True)
-    pg.click('#open-bays-grid .bay-16')
+    pg.click('#door-grid [data-door=\"16\"]')
     s.check('form replaced', (shown('onboard-form-container'), shown('btn-toggle-availability'), pg.inner_text('#modal-door-sub')), (False, True, 'Unavailable'))
     pg.click('#btn-toggle-availability')
     s.check('available again', pg.evaluate("()=>doors[16].unavailable"), False)

@@ -26,17 +26,12 @@ with sync_playwright() as p:
     ok &= meter and not btn
     print(f'live: meter visible={meter}, start button hidden={not btn}')
 
-    # green ring while live, and no separate "SHIFT LIVE" chip
-    # the green ring is the meter's own border plus the .visible glow animation
-    ring = pg.evaluate("""()=>{const m=byId('nameplate-hours'),s=getComputedStyle(m);
-        const g=getComputedStyle(document.documentElement).getPropertyValue('--accent-green').trim();
-        const probe=document.createElement('div');probe.style.color=g;document.body.appendChild(probe);
-        const want=getComputedStyle(probe).color;probe.remove();
-        return {border:s.borderTopColor, green:want, glow:s.animationName,
-                visible:m.classList.contains('visible')};}""")
-    green_ring = ring['border'] == ring['green'] and ring['visible'] and ring['glow'] != 'none'
+    # green dot while live, and no separate "SHIFT LIVE" chip
+    ring = pg.evaluate("""()=>{const m=byId('nameplate-hours'),d=getComputedStyle(m.querySelector('.meter-dot'));
+        return {border:d.backgroundColor,glow:d.animationName,visible:m.classList.contains('visible')}}""")
+    green_ring = ring['border'] == 'rgb(52, 211, 153)' and ring['visible'] and ring['glow'] != 'none'
     ok &= green_ring
-    print(f"   green ring while live: {green_ring}  ({ring['border']}, glow {ring['glow']})")
+    print(f"   green dot while live: {green_ring}  ({ring['border']}, glow {ring['glow']})")
 
     # it keeps the pill shape of the button it replaced
     shape = pg.evaluate("""()=>{const m=byId('nameplate-hours');const s=getComputedStyle(m);
@@ -45,12 +40,10 @@ with sync_playwright() as p:
     ok &= shape['w'] > shape['h']
     print(f"   pill shape kept: {shape['w']}x{shape['h']}, radius {shape['radius']}")
 
-    # both lines present, PPH beneath hours and smaller
-    sizes = pg.evaluate("""()=>{const h=byId('nameplate-hours-val'),p=byId('nameplate-pph-val');
-        return {h:parseFloat(getComputedStyle(h).fontSize),p:parseFloat(getComputedStyle(p).fontSize),
-                hy:h.getBoundingClientRect().top,py:p.getBoundingClientRect().top};}""")
-    ok &= sizes['py'] > sizes['hy'] and sizes['p'] <= sizes['h']
-    print(f"   PPH sits below hours and is not larger: {sizes['py'] > sizes['hy'] and sizes['p'] <= sizes['h']}")
+    txt = pg.inner_text('#nameplate-hours')
+    good = 'HRS' in txt and 'PPH' in txt and txt.index('HRS') < txt.index('PPH')
+    ok &= good
+    print(f"   hours, then PPH: {good}")
 
     # ---- tapping the meter opens the mid-shift menu ----
     pg.click('#nameplate-hours')

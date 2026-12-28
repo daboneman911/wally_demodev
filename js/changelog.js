@@ -2,6 +2,27 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v8.0:
+- New look for the whole app: off-white background, white cards, navy
+  buttons, and a bar across the bottom with a green marker on your tab.
+- New dashboard: one card per door, always in the same place, with the
+  trailer, unloader and minutes on it.
+- A door's color now means its state. Green: unloading. Purple: staged.
+  Orange: over 45 minutes. Red: over an hour. Yellow: idle over 10
+  minutes. Gray: open. Striped: unavailable. Each also says so in words.
+- The Dashboard View setting and Night Shift are gone.
+- Auto Start & End: starts Monday to Friday only and ends at 5:00 AM.
+- Fix: if the app was closed at the end of a shift, the shift used to end
+  whenever you next opened it, adding extra time to open doors. It is now
+  recorded as ending at 5:00 AM, on the right date, with its real totals.
+- Observations: a different PS9 employee every shift day. Before, the same
+  person came back until someone tapped Mark Observed. The window now
+  lists everyone and whose turn is next.
+- Logs: search past trailers in the spreadsheet. Set the passcode in
+  Settings, under Spreadsheet Search. Needs the updated sheet script.
+- Settings: Shift Management has only shift settings. Backup, offline and
+  reset moved to Data & Backup.
+
 v7.42:
 - New: a second look for the dashboard, called Night Shift. Turn it on in
   Settings under Dashboard View. Your current dashboard stays the default.

@@ -21,7 +21,7 @@ with sync_playwright() as p:
         pg.add_style_tag(content=INJECT)
         pg.wait_for_timeout(350)
         m = pg.evaluate("""()=>{const el=document.getElementById('tab-dashboard');
-            const bays=document.getElementById('open-bays-grid').getBoundingClientRect();
+            const bays=document.getElementById('door-grid').getBoundingClientRect();
             const bar=document.querySelector('.tab-bar').getBoundingClientRect();
             return {over: el.scrollHeight-el.clientHeight,
                     baysBottom:Math.round(bays.bottom), barTop:Math.round(bar.top)};}""")

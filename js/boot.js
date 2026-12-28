@@ -7,6 +7,7 @@
         try{
             init();
             htLoadState();
+            dayTick();                       // after htLoadState: it may end or start a shift
             htSyncDOPButtons();
             reportLoadIssues();
         }catch(err){

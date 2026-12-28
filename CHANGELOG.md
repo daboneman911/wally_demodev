@@ -1,5 +1,23 @@
 # Changelog
 
+### [8.0] - 2026-12-28
+
+**New design.** Palette, radii and shadows are in `:root`; gradients and glass are gone. `js/door-grid.js` (new) replaces the two bay grids and `js/night-view.js`. `doorView()` gives each door a state, and the `st-*` classes color both the dashboard card and the door tile in windows. Color follows state, not door number. `config.view` is removed; a stored value is ignored.
+
+**Auto start / end.** `SHIFT_END_TIME` is 05:00, and `isWorkday()` limits auto start to Monday-Friday by the day a shift starts.
+- A late close passes `{at,key}` to `confirmEndShift()`: open doors, hours, `SHIFT_END` time, date and totals use the scheduled end, not the moment the app was reopened.
+- Logs are no longer pruned at load while a shift is live. After a weekend, Friday's totals were being sent as 0.
+- The boot-time check moved after `htLoadState()`, so it sees the saved hours. `dayTick()` runs the schedule, auto shift and observation checks at boot, on return and every 30 s.
+
+**Observations.** `obsPickNext()` skips everyone who has had a day this round (`obsTurnsThisCycle()`), observed or not, and a new round never opens with the last person. `obsDailyPick()` handles the day changing while the app is open and skips weekends.
+
+**Spreadsheet search.** `js/sheet-search.js` (new) and `handleLookup()` in `apps-script/Code.gs` v6.20, which must be deployed separately.
+- Read-only. Requires Script Property `LOOKUP_PASSCODE` (6+ characters); ten wrong tries lock it for 10 minutes.
+- The body is `LOOKUP{json}`, invalid JSON on purpose: an older script rejects it instead of appending a blank trailer row.
+- The passcode is stored in `ps9_sheet_passcode` and left out of backups.
+
+**Tests:** new `test_door_grid`, `test_sheet_search`; `test_night_view` removed; `test_auto_shift` and `test_observation` extended.
+
 ### [7.42] - 2026-12-28
 
 **Dashboard View setting.** `config.view` (`default` | `night`), saved in `ps9_preferences`, so it is in backups and survives a reset. `setDashboardView()` / `applyDashboardView()` toggle `body.view-night`.

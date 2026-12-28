@@ -2,10 +2,11 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     // -- OBSERVATION TRACKER --------------------------------
-    // One employee per shift day, drawn in order from a fixed eligible pool (not the
-    // whole roster). A cycle runs until everyone in the pool has been observed, then
-    // restarts. Skipping does NOT complete someone -- they stay owed and come back
-    // round later in the same cycle.
+    // A different PS9 employee every shift day (Monday to Friday), in roster order. A round
+    // runs until everyone has had a day, then starts over. The day itself uses up the turn,
+    // observed or not: when only "observed" counted, a night nobody tapped it brought the
+    // same person back the next day, and every day after. Someone skipped, or swapped out
+    // because they were not clocked in, had no day and is still owed one this round.
     let obsState={assignments:{},cycle:1};
     function loadObsState(){
         try{const s=JSON.parse(localStorage.getItem('ps9_observations'));
@@ -35,19 +36,21 @@
             .filter(a=>a.cycle===obsState.cycle&&a.status==='done')
             .map(a=>a.name);
     }
-    // Next eligible person who hasn't been completed this cycle. When everyone has,
-    // the cycle advances and the pool opens up again.
+    // Everyone who has had a day this round, observed or not.
+    function obsTurnsThisCycle(){
+        return Object.values(obsState.assignments).filter(a=>a.cycle===obsState.cycle).map(a=>a.name);
+    }
+    // Next person in roster order without a turn. When everyone has had one, a new round
+    // starts, never with whoever had the most recent day.
     function obsPickNext(exclude){
         exclude=exclude||[];
-        const pool=obsEligible();
+        const pool=obsEligible().filter(n=>!exclude.includes(n));
         if(!pool.length)return null;
-        let done=obsCompletedThisCycle();
-        let avail=pool.filter(n=>!done.includes(n)&&exclude.indexOf(n)===-1);
-        if(!avail.length){
-            obsState.cycle++;
-            avail=pool.filter(n=>exclude.indexOf(n)===-1);
-        }
-        return avail.length?avail[0]:null;
+        const had=obsTurnsThisCycle(),owed=pool.filter(n=>!had.includes(n));
+        if(owed.length)return owed[0];
+        obsState.cycle++;
+        const last=obsState.assignments[Object.keys(obsState.assignments).sort().pop()];
+        return pool.find(n=>!last||n!==last.name)||pool[0];
     }
     function obsToday(){return obsState.assignments[obsTodayKey()]||null}
     // Assign today's observee if the day doesn't have one yet.
@@ -59,6 +62,15 @@
         obsState.assignments[key]={name,status:'pending',cycle:obsState.cycle,auto:false};
         saveObsState();
         return obsState.assignments[key];
+    }
+    // Gives each new shift day its person, also while the app stays open from one day to the
+    // next. Weekends use up nobody's turn unless a shift is running or the tracker is opened.
+    let obsShownKey='';
+    function obsDailyPick(){
+        const key=obsTodayKey();
+        if(!obsState.assignments[key]&&(isWorkday(key)||shiftState==='live'))obsEnsureToday();
+        if(key===obsShownKey)return false;
+        obsShownKey=key;obsRenderAll();return true;
     }
     function obsSetManual(name){
         const key=obsTodayKey();
@@ -111,8 +123,8 @@
         if(active.includes(cur.name))return false;   // still fine
         const passed=(cur.skipped||[]).concat([cur.name]);
         const pool=obsEligible().filter(n=>passed.indexOf(n)===-1&&active.includes(n));
-        const done=obsCompletedThisCycle();
-        const next=pool.filter(n=>!done.includes(n))[0]||pool[0]||null;
+        const had=obsTurnsThisCycle();
+        const next=pool.filter(n=>!had.includes(n))[0]||pool[0]||null;
         if(!next)return false;
         const key=obsTodayKey();
         obsState.assignments[key]={name:next,status:'pending',cycle:obsState.cycle,auto:true,skipped:passed};
@@ -125,10 +137,8 @@
     }
 
     // -- EDITING A PAST OBSERVATION --------------------------
-    // Any day in the Recent list can be reopened to correct its status or its
-    // employee. Status matters beyond the record itself: only 'done' entries count
-    // toward the cycle, so marking a day observed retires that person from the
-    // rotation and reverting it puts them back in.
+    // Any day in the Recent list can be reopened to correct its status or its employee.
+    // Changing the employee, or deleting the day, gives the first person their turn back.
     let obsEditKey=null;
     function obsOpenEdit(key){
         if(!obsState.assignments[key])return;
@@ -158,9 +168,7 @@
             const bits=[];
             if(a.auto)bits.push('Auto-reassigned because the original pick was not clocked in.');
             if(a.skipped&&a.skipped.length)bits.push('Skipped that day: '+a.skipped.join(', ')+'.');
-            bits.push(a.status==='done'
-                ?'Counts toward cycle '+(a.cycle||1)+', so '+a.name+' is retired from the rotation until it comes round again.'
-                :'Not counted toward the cycle, so '+a.name+' can still come up again.');
+            bits.push('This day was '+a.name+'\u2019s turn in round '+(a.cycle||1)+'. Delete the entry to give the turn back.');
             note.textContent=bits.join(' ');
         }
     }
@@ -202,7 +210,7 @@
             if(cur){
                 line.classList.add('show');
                 line.classList.toggle('done',cur.status==='done');
-                line.innerHTML='<i class="ph ph-eye"></i>Observing <span class="obs-name">'+escHTML(cur.name)+'</span>'
+                line.innerHTML='<i class="ph ph-clipboard-text"></i>Observing: <span class="obs-name">'+escHTML(cur.name)+'</span>'
                     +(cur.status==='done'?' <i class="ph ph-check-circle"></i>':'');
             }else{line.classList.remove('show');line.innerHTML=''}
         }
@@ -240,6 +248,17 @@
             sel.innerHTML='<option value="">Choose someone else\u2026</option>'
                 +team.map(n=>'<option value="'+escHTML(n)+'"'+(cur&&cur.name===n?' selected':'')+'>'+escHTML(n)
                     +(active.includes(n)?' \u2022 on the clock':'')+'</option>').join('');
+        }
+
+        // the round: every PS9 employee, and where they stand
+        const rot=byId('obs-rotation');
+        if(rot){
+            const pool=obsEligible(),turn={};
+            Object.keys(obsState.assignments).sort().forEach(k=>{const a=obsState.assignments[k];if(a.cycle===obsState.cycle)turn[a.name]=k===obsTodayKey()&&a.status!=='done'?'Today':a.status==='done'?'Observed':'Not observed'});
+            const next=pool.find(n=>!turn[n]);
+            byId('obs-rotation-label').textContent='PS9 rotation \u00b7 round '+obsState.cycle+' \u00b7 '+pool.filter(n=>turn[n]).length+' of '+pool.length+' have had a turn';
+            rot.innerHTML=pool.map(n=>{const t=turn[n]||(n===next?'Next':'');
+                return'<div class="detail-row"><span class="detail-label">'+escHTML(n)+'</span><span class="detail-value'+(t==='Observed'?' good':t==='Today'?'':' quiet')+'">'+t+'</span></div>'}).join('');
         }
 
         // recent history, newest first

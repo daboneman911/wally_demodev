@@ -2,8 +2,8 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     // -- WEEKLY SHIFT SCHEDULE -------------------------------
-    // Mon-Thu 20:00, Fri 19:30. Sat/Sun are unused but kept editable so the
-    // schedule stays complete if weekend shifts ever start.
+    // Mon-Thu 20:00, Fri 19:30. Sat/Sun are only the default for a shift started by
+    // hand; Settings lists Monday to Friday.
     const SHIFT_SCHEDULE_DEFAULT={0:'20:00',1:'20:00',2:'20:00',3:'20:00',4:'20:00',5:'19:30',6:'20:00'};
     const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
     function getShiftSchedule(){
@@ -11,15 +11,18 @@
         const out={};for(let d=0;d<7;d++)out[d]=/^\d{2}:\d{2}$/.test(s[d])?s[d]:SHIFT_SCHEDULE_DEFAULT[d];
         return out}
     function saveShiftSchedule(sched){localStorage.setItem('ps9_shift_schedule',JSON.stringify(sched))}
-    // Every shift ends at 03:00 the next morning, whatever day it started.
-    const SHIFT_END_TIME='03:00';
+    // Every shift ends at 05:00 the next morning, whatever day it started.
+    const SHIFT_END_TIME='05:00';
+    // Shifts run Monday to Friday, by the day they START: Friday's still ends Saturday morning.
+    function isWorkday(key){const[y,m,d]=key.split('-').map(Number),day=new Date(y,m-1,d).getDay();return day>=1&&day<=5}
     // -- AUTO START / END ------------------------------------
     // The app can only act while it is open (a Home Screen app is paused in the
     // background), so this runs on load, on returning to the app and every 30s.
-    //   idle, inside tonight's start-end window, and tonight's shift not yet run
+    //   idle, Monday to Friday, inside tonight's window, and tonight's shift not yet run
     //       -> start it, keeping any bays already onboarded
     //   live, and the end time of the shift it is running has passed
-    //       -> end it, closing open bays as incomplete
+    //       -> end it as of that end time (not of whenever the app was opened), closing
+    //          open bays as incomplete
     // ps9_shift_meta {key,startedAt} records which shift day is running / last ran, so a
     // shift ended early by hand is not restarted the same night, and a shift started by
     // hand after its end time is left alone rather than ended straight away.
@@ -35,6 +38,11 @@
         const start=new Date(y,m-1,d,sh,sm,0,0).getTime();let end=new Date(y,m-1,d,eh,em,0,0).getTime();
         if(end<=start)end+=24*3600000;
         return{start,end}}
+    // Everything that follows the clock: at boot, on returning to the app, and every 30s.
+    function dayTick(){
+        if(syncShiftStartToSchedule()){renderShiftSchedule();renderDashboard();updateNameplate()}
+        autoShiftTick();
+        if(obsDailyPick())checklistRenderAll()}
     let autoShiftBusy=false;
     function autoShiftTick(){
         if(autoShiftBusy||!autoShiftEnabled())return;
@@ -47,13 +55,13 @@
                 const w=shiftWindowForKey(meta.key);
                 if(now>=w.end&&meta.startedAt<w.end){
                     const c=byId('chk-share-total');if(c)c.checked=false;
-                    confirmEndShift(false);
-                    showToast('Shift ended automatically at 3:00 AM');
+                    confirmEndShift(false,{at:w.end,key:meta.key});
+                    showToast('Shift ended automatically at 5:00 AM');
                 }
             }
             if(shiftState==='idle'){
                 const key=currentShiftKey(),w=shiftWindowForKey(key),meta=getShiftMeta();
-                if(now>=w.start&&now<w.end&&(!meta||meta.key!==key)){
+                if(isWorkday(key)&&now>=w.start&&now<w.end&&(!meta||meta.key!==key)){
                     confirmStartShift(true);
                     showToast('Shift started automatically');
                 }
@@ -93,8 +101,8 @@
     function renderShiftSchedule(){
         const g=byId('shift-schedule-group');if(!g)return;
         const sched=getShiftSchedule(),today=getShiftDayIndex();
-        g.innerHTML=[1,2,3,4,5,6,0].map(d=>{
-            const tag=d===today?' <span style="font-size:9px;font-weight:900;color:var(--accent-green);letter-spacing:0.6px;">TONIGHT</span>':'';
+        g.innerHTML=[1,2,3,4,5].map(d=>{
+            const tag=d===today?' <span class="tonight-tag">Tonight</span>':'';
             return`<div class="settings-row"><span class="settings-label">${DAY_NAMES[d]}${tag}</span><input type="time" class="settings-input-inline" aria-label="${DAY_NAMES[d]} start" value="${sched[d]}" onchange="updateShiftScheduleDay(${d},this.value)"></div>`}).join('')}
     function updateShiftScheduleDay(day,val){
         if(!/^\d{2}:\d{2}$/.test(val)){renderShiftSchedule();return}
