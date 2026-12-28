@@ -65,7 +65,8 @@
         // One centred control: the Start button becomes the running hours meter.
         const meter=byId('nameplate-hours'),live=shiftState!=='idle';
         if(meter){meter.classList.toggle('visible',live);}
-        if(btn)btn.style.display=live?'none':'flex';}
+        if(btn)btn.style.display=live?'none':'flex';
+        renderShiftMenu();}
 
     function handleShiftAction(){
         if(shiftState==='idle')openStartShiftConfirm();
@@ -75,7 +76,11 @@
     // Mode. A normal tap still does what it always did: the click after a hold is dropped.
     const CPU_HOLD_MS=600;
     let cpuToastTimer=null;
-    function updateCpuOnlyTag(){byId('nameplate-actions').classList.toggle('cpu-only',!!config.cpuOnly)}
+    function updateCpuOnlyTag(){
+        const on=!!config.cpuOnly;
+        byId('nameplate-actions').classList.toggle('cpu-only',on);
+        byId('shift-menu-cpu').setAttribute('aria-checked',String(on));
+        byId('shift-menu-cpu-switch').classList.toggle('checked',on)}
     function holdToggleCpuOnly(){
         toggleSwitch('cpu-only');
         if(navigator.vibrate)navigator.vibrate(30);
@@ -99,12 +104,17 @@
         box.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);
         box.addEventListener('contextmenu',e=>e.preventDefault())}
 
-    // Tapping the running meter offers the two things you'd want mid-shift.
-    function openShiftMenu(){
-        if(shiftState==='idle')return;
-        const sub=byId('shift-menu-sub');
-        if(sub)sub.textContent=(typeof htFmtHrs==='function'?htFmtHrs(getUnloadHours()):getUnloadHours().toFixed(2))+' unload hours so far.';
-        byId('shift-menu-modal').style.display='flex'}
+    // One tap on the Start button, or on the meter that replaces it, opens the options,
+    // the way tapping a door does. updateNameplate() re-renders it, so a shift that starts
+    // or ends by itself while the sheet is open swaps the buttons too.
+    function renderShiftMenu(){
+        const idle=shiftState==='idle';
+        byId('shift-menu-idle').style.display=idle?'':'none';
+        byId('shift-menu-live').style.display=idle?'none':'';
+        byId('shift-menu-sub').textContent=idle?'Starting a shift clears all logs. Notes and team names are kept.':(typeof htFmtHrs==='function'?htFmtHrs(getUnloadHours()):getUnloadHours().toFixed(2))+' unload hours so far.'}
+    function openShiftMenu(){renderShiftMenu();byId('shift-menu-modal').style.display='flex'}
+    // The sheet already says the logs are cleared, so only trailers still onboard need asking about.
+    function shiftMenuStart(){if(shiftState!=='idle')return;closeModal('shift-menu-modal');openStartShiftConfirm(true)}
     function shiftMenuVolume(){closeModal('shift-menu-modal');openVolumeModal()}
     function openVolumeModal(){
         const e=latestPphEntry(),inp=byId('pph-volume-input');
@@ -155,7 +165,7 @@
     // They just onboarded, so keep the bays rather than asking again what to do with them.
     function promptStartShiftYes(){closeModal('onboard-start-shift-modal');confirmStartShift(true)}
 
-    function openStartShiftConfirm(){
+    function openStartShiftConfirm(warned=false){
         let activeBayCount=0;
         for(let i=DOORS_START;i<=DOORS_END;i++){
             if(doors[i].status==='active'||doors[i].status==='staged')activeBayCount++;
@@ -165,7 +175,7 @@
             byId('start-shift-bays-modal').style.display='flex';
             return;
         }
-        if(!confirm('Start a new shift? This will clear all logs, but keep your notes and team names.'))return;
+        if(!warned&&!confirm('Start a new shift? This will clear all logs, but keep your notes and team names.'))return;
         confirmStartShift(false);
     }
 
