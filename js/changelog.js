@@ -2,6 +2,11 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v8.1:
+- Door colors are back: 9 is green, 10 and 12 are purple, 11 and 13 to 16
+  are orange, on the dashboard and in every door window.
+- The ring, tag and outline on each card still show how it is doing:
+  staged, over 45 minutes, critical or idle.
 v8.0:
 - New look for the whole app: off-white background, white cards, navy
   buttons, and a bar across the bottom with a green marker on your tab.

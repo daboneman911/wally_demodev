@@ -1,7 +1,8 @@
 // Wally Dashboard -- The dashboard's eight door cards.
 // Loaded as a classic script from index.html; all files share one global scope.
-// A door's colour is its state, never its number, and every state also has its own icon
-// or words. The same st-* classes colour the door tile at the top of each window.
+// The header has the door's own color (door-N classes, also used for the door tile at the
+// top of each window). The ring, tag, tint and border show its state (st-* classes), and
+// every state also has its own icon or words.
 
     // Unload time: orange past 45 minutes, red past an hour.
     const dwellState=min=>min>60?'crit':min>45?'warn':'ok';
@@ -24,7 +25,7 @@
     function doorCardHTML(n){
         const v=doorView(n),mins=v.min==null?'':Math.floor(v.min)+'m',fill=v.state==='open'||v.min==null?0:Math.min(100,v.min/60*100);
         const label='Door '+n+', '+[v.type,v.title,v.sub,v.tag,mins&&Math.floor(v.min)+' minutes',v.note&&'has notes'].filter(Boolean).join(', ');
-        return`<button type="button" class="door-card st-${v.state}" data-door="${n}" aria-label="${escHTML(label)}">
+        return`<button type="button" class="door-card door-${n} st-${v.state}" data-door="${n}" aria-label="${escHTML(label)}">
             <span class="door-head"><b>Door ${n}</b>${v.type?`<i class="door-type">${v.type==='Wally'?'W':'CPU'}</i>`:''}</span>
             <span class="door-body"><span class="door-ring"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${fill?`<circle class="arc" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${fill.toFixed(1)} 100"/>`:''}</svg>${v.icon?`<i class="ph-fill ph-${v.icon}"></i>`:''}${mins?`<em>${mins}</em>`:''}</span>
             <span class="door-text"><b>${escHTML(v.title)}</b><small>${escHTML(v.sub)}</small>${v.tag||v.note?`<span class="door-tags">${v.tag?`<i class="door-tag">${v.tag}</i>`:''}${v.note?'<i class="door-note">Note</i>':''}</span>`:''}</span></span></button>`}
