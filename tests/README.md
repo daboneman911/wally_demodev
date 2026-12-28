@@ -53,6 +53,7 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_no_active_tab` | Active tab removed; dashboard door detail still assigns, notes, edits and finishes |
 | `test_cpu_suggest` | CPU suggestion bar: trailer prefixes and account numbers predicted while typing, learned from use |
 | `test_cpu_only_mode` | CPU Only Mode opens onboarding on CPU with the Wally option hidden, and persists |
+| `test_cpu_hold` | Holding the Start button or hours meter switches CPU Only Mode; taps, slides and scrolls don't |
 | `test_grace` | Grace window anchored to the shift-start minute, not `:00` |
 | `test_shift_meter` | Start pill transforms into the live hours/PPH meter |
 | `test_start_prompt` | Onboarding while idle offers to start the shift, once |

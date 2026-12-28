@@ -8,7 +8,7 @@
     if(navigator.webdriver){const realFetch=window.fetch.bind(window);window.fetch=(u,o)=>/^https:\/\/script\.google(usercontent)?\.com\//.test(String(u&&u.url||u))?Promise.reject(new TypeError('Sheet writes are blocked under automation')):realFetch(u,o)}
 
     let duplicateWallyFlag=false,pendingWallyDuplicate=null,currentDoor=null,currentType='Wally',detailDoor=null,currentLogFilter='All',activeLogFilter={door:'All',unloader:'All',type:'All',timeRange:'All',search:'',date:'All'},lastSortStartTime=null,isFirstOnboard=false,dashboardRefreshTimer=null,wallyNotes={},manualType='Wally',pendingMoveDest=null,shiftState='idle',shiftEndTime=null;
-    const APP_VERSION='7.38',DOORS_START=9,DOORS_END=16,DEFAULT_TEAM=['Robert','Matt','Lorena','Russell','Tre','David','Eddie','Luis','Elliot','Solis','Damian','Johnny','Jeremiah'];
+    const APP_VERSION='7.39',DOORS_START=9,DOORS_END=16,DEFAULT_TEAM=['Robert','Matt','Lorena','Russell','Tre','David','Eddie','Luis','Elliot','Solis','Damian','Johnny','Jeremiah'];
     const WEBHOOK_URL='https://script.google.com/macros/s/AKfycbwss7dFIVBNUuQQHzp5KDURwpRJyH58wUrlJR3XbSrL3SjrF4tvAFSaQiLjJJeOmH9m/exec';
     // Apps Script doPost must return ContentService.createTextOutput(JSON.stringify({ok:true/false})).setMimeType(ContentService.MimeType.JSON)
     const byId=(id)=>document.getElementById(id);

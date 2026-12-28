@@ -1,5 +1,14 @@
 # Changelog
 
+### [7.39] - 2026-12-27
+
+**Hold to switch CPU Only Mode.** Holding `#btn-shift-action`, or the `#nameplate-hours` meter that replaces it while live, for 600 ms calls `toggleSwitch('cpu-only')`, so the Settings switch and saved preference stay in step.
+
+- `initCpuHold()` listens on `#nameplate-actions`. Moving over 12px or a `pointercancel` (scroll) cancels; the click that follows a hold is swallowed in the capture phase, so Start Shift and Shift Options do not open.
+- `.cpu-only-tag` shows on both controls while the mode is on, and `#cpu-mode-toast` confirms each switch.
+
+**Tests:** new `test_cpu_hold`.
+
 ### [7.38] - 2026-12-27
 
 **Editable times on a log.** The Edit Log modal has Arrived, Labor Start and Finished with a live preview.
