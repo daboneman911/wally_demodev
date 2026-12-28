@@ -96,7 +96,7 @@
         </div>
     </div>
     <div id="tab-logs" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-logs" tabindex="0">
-        <div class="header-bar"><h1>Logs</h1><div class="header-right"><button class="filter-icon-btn" aria-label="Filter logs" onclick="openFilterModal()"><i class="ph ph-faders"></i></button><button class="export-icon-btn" aria-label="Export data" onclick="openExportModal()"><i class="ph ph-export"></i></button></div></div>
+        <div class="header-bar"><h1>Logs</h1><div class="header-right"><button class="export-icon-btn" id="log-filter-btn" aria-label="Filter logs" onclick="openFilterModal()"><i class="ph ph-faders"></i></button><button class="export-icon-btn" aria-label="Export data" onclick="openExportModal()"><i class="ph ph-export"></i></button></div></div>
         <input type="text" id="log-search" class="search-bar" placeholder="Search by Wally ID, Account, Door, or Note...">
         <div id="log-tiles" class="log-tiles"></div>
         <button class="stats-collapse-btn" onclick="toggleStats('unloader')">Unloader Statistics <i class="ph ph-caret-down" id="stats-caret"></i></button>
@@ -107,7 +107,8 @@
         <div id="idle-content" class="stats-content-area"><div id="idle-summary" class="stat-boxes"></div><table class="stats-table"><thead><tr><th>Door</th><th>Now</th><th>Gaps</th><th>Avg</th><th>Longest</th><th>Total</th></tr></thead><tbody id="idle-stats-body"></tbody></table></div>
         <button class="stats-collapse-btn" onclick="toggleStats('dwell')">Dwell Time <i class="ph ph-caret-down" id="dwell-caret"></i></button>
         <div id="dwell-content" class="stats-content-area"><div id="dwell-summary" class="stat-boxes"></div><table class="stats-table"><thead><tr><th>Door</th><th>Now</th><th>Waited</th><th>Avg</th><th>Longest</th><th>Total</th></tr></thead><tbody id="dwell-stats-body"></tbody></table></div>
-        <div id="active-filter-display" class="active-filter-display" style="display:none;"><span>Filtering: <span id="filter-text-display"></span></span><i class="ph ph-x" style="cursor:pointer" onclick="clearLogFilter()"></i></div>
+        <div id="log-door-chips" class="log-door-chips" role="group" aria-label="Show logs for a door"></div>
+        <div id="active-filter-display" class="active-filter-display" style="display:none;"><span>Filtering: <span id="filter-text-display"></span></span><button class="filter-clear" onclick="clearLogFilter()">Clear</button></div>
         <div id="logs-list" class="logs-list"></div>
         <button id="logs-load-more" class="load-more-btn" style="display:none" onclick="loadMoreLogs()">Load More</button>
     </div>
@@ -123,8 +124,8 @@
         </div>
     </div>
     <div id="tab-settings" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-settings" tabindex="0" style="background:transparent;padding:0;">
-        <div class="header-bar" style="margin-left:20px;margin-right:20px;"><h1>Settings</h1></div>
-        <div style="padding:20px 20px 120px;">
+        <div class="header-bar" style="margin-left:16px;margin-right:16px;"><h1>Settings</h1></div>
+        <div style="padding:0 16px 120px;">
 
             <!-- SHIFT MANAGEMENT & CONFIGURATION (unified) -->
             <button class="settings-collapse-btn" aria-expanded="false" onclick="toggleSection('sec-shift')">
@@ -227,19 +228,19 @@
     <div class="ht-kpi-strip">
       <div class="ht-kpi-card ht-kpi-belt" onclick="htOpenBreakdownModal('belt')" style="cursor:pointer;">
         <div class="ht-kpi-bar"></div>
-        <div class="ht-kpi-head"><span class="ht-kpi-icon">⚡</span><span class="ht-kpi-role">Belt</span></div>
+        <div class="ht-kpi-head"><i class="ph ph-lightning"></i><span class="ht-kpi-role">Belt</span></div>
         <div class="ht-kpi-hrs" id="ht-kpi-belt">0.00</div>
         <div class="ht-kpi-sub">hrs &middot; 1 person</div>
       </div>
       <div class="ht-kpi-card ht-kpi-bulk" onclick="htOpenBreakdownModal('bulk')" style="cursor:pointer;">
         <div class="ht-kpi-bar"></div>
-        <div class="ht-kpi-head"><span class="ht-kpi-icon">⚙️</span><span class="ht-kpi-role">Bulk</span></div>
+        <div class="ht-kpi-head"><i class="ph ph-gear"></i><span class="ht-kpi-role">Bulk</span></div>
         <div class="ht-kpi-hrs" id="ht-kpi-bulk">0.00</div>
         <div class="ht-kpi-sub" id="ht-kpi-bulk-sub">hrs &middot; 0 people</div>
       </div>
       <div class="ht-kpi-card ht-kpi-unload" onclick="htOpenBreakdownModal('unload')" style="cursor:pointer;">
         <div class="ht-kpi-bar"></div>
-        <div class="ht-kpi-head"><span class="ht-kpi-icon">📦</span><span class="ht-kpi-role">Unload</span></div>
+        <div class="ht-kpi-head"><i class="ph ph-package"></i><span class="ht-kpi-role">Unload</span></div>
         <div class="ht-kpi-hrs" id="ht-kpi-unload">0.00</div>
         <div class="ht-kpi-sub" id="ht-kpi-unload-sub">hrs &middot; 0 people</div>
       </div>
@@ -277,227 +278,326 @@
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-tools" onclick="switchTab('tools',this)" id="tab-btn-tools"><i class="ph ph-wrench"></i><span>Tools</span></button>
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-settings" onclick="switchTab('settings',this)" id="tab-btn-settings"><i class="ph ph-sliders-horizontal"></i><span>Settings</span></button>
 </nav>
-<!-- All modals identical to original, preserved below -->
-<div class="modal-overlay" id="pph-modal"><div class="modal-sheet"><div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">PPH Calculator</h2><button class="modal-close-btn" onclick="closeModal('pph-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Total Volume (Packages)</label><input type="number" id="pph-volume" class="form-input" placeholder="e.g. 12617" inputmode="numeric" oninput="calculatePPH()"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Total Hours Worked</label><input type="number" id="pph-hours" class="form-input" placeholder="e.g. 20.63" step="0.01" inputmode="decimal" oninput="calculatePPH()"></div><div style="background:var(--border-light);padding:20px;border-radius:var(--radius-md);text-align:center;margin-bottom:20px;"><div style="font-size:14px;color:var(--text-sub);font-weight:600;margin-bottom:5px;">Calculated PPH</div><div style="font-size:36px;font-weight:900;color:var(--text-main);line-height:1;letter-spacing:-1px;" id="pph-result">0</div><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;"><span style="font-size:12px;color:var(--text-sub);font-weight:600;text-transform:uppercase;">Time Differential (vs <span id="pph-target-lbl">500</span> PPH)</span><span id="pph-diff" class="pph-diff">0.00 hrs</span></div></div><button id="pph-push-btn" class="btn-primary" onclick="uploadPPH()" style="margin-bottom:10px;">Push to Sheets</button><button class="btn-cancel" onclick="closeModal('pph-modal')">Close</button></div></div>
-<div class="modal-overlay" id="note-modal"><div class="modal-sheet">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
-        <div>
-            <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);margin-bottom:4px;">Wally Notes</div>
-            <div class="note-editor-wally-id" id="note-wally-id-display">----</div>
-        </div>
-        <button class="btn-danger" style="width:auto;padding:8px 16px;margin:0;font-size:14px;border-radius:12px;" onclick="deleteNote()">Clear</button>
+<!-- WINDOWS. Every one has the same parts, in this order: .sheet-head (icon or door circle, title,
+     line underneath, close button), fields and .sheet-card blocks, then .sheet-actions. Colours and
+     sizes live only in css/app.css; tests/test_uniform_windows.py checks they stay identical. -->
+<div class="modal-overlay" id="pph-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-chart-bar"></i></div><div class="sheet-titles"><h2>PPH Calculator</h2></div><button class="modal-close-btn" onclick="closeModal('pph-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Total Volume (Packages)</label><input type="number" id="pph-volume" class="form-input" placeholder="e.g. 12617" inputmode="numeric" oninput="calculatePPH()"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Total Hours Worked</label><input type="number" id="pph-hours" class="form-input" placeholder="e.g. 20.63" step="0.01" inputmode="decimal" oninput="calculatePPH()"></div>
+    <div class="sheet-card sheet-figure"><div class="fig-label">Calculated PPH</div><div class="fig-val" id="pph-result">0</div><div class="fig-sub">Time differential vs <span id="pph-target-lbl">500</span> PPH <span id="pph-diff" class="pph-diff">0.00 hrs</span></div></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" id="pph-push-btn" onclick="uploadPPH()">Push to Sheets</button>
     </div>
-    <div class="note-editor-section-label">Contents</div>
-    <div class="note-tags-row" id="note-tag-chips"></div>
-    <div class="note-custom-tag-row"><input type="text" id="note-custom-tag-input" class="note-custom-tag-input" placeholder="Add custom tag..." onkeydown="if(event.key==='Enter'){event.preventDefault();addEditorCustomTag()}"><button type="button" class="note-custom-tag-add-btn" onclick="addEditorCustomTag()">Add</button></div>
-    <div class="note-tags-row" id="note-custom-tag-chips" style="margin-top:6px;"></div>
-    <div class="note-editor-section-label">Additional Notes</div>
-    <textarea id="note-text" class="note-text-input" placeholder="Optional free text (keep it brief)..." maxlength="120"></textarea>
-    <div class="note-editor-section-label" id="note-history-label" style="display:none;">History</div>
-    <div id="note-history-list"></div>
-    <div style="display:flex;gap:10px;margin-top:16px;">
-        <button class="btn-primary" onclick="saveNote()" style="flex:1;margin:0;">Save</button>
-        <button class="btn-cancel" style="flex:0 0 auto;width:80px;margin:0;padding:18px 0;" onclick="closeModal('note-modal')">Cancel</button>
-    </div>
-    <input type="hidden" id="note-wally-id">
 </div></div>
-<div class="modal-overlay" id="notes-manager-modal"><div class="modal-sheet" style="max-height:85vh;overflow-y:auto;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h2 style="margin:0;font-size:24px;font-weight:900;">Notes</h2>
-        <button class="note-new-btn" style="width:auto;padding:10px 18px;margin:0;font-size:14px;border-radius:12px;" onclick="openNoteModal('','manager')"><i class="ph ph-plus"></i> New Note</button>
+
+<div class="modal-overlay z-high" id="note-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-note-pencil"></i></div><div class="sheet-titles"><h2>Notes</h2><p class="sheet-sub">Wally <span id="note-wally-id-display">----</span></p></div><button class="modal-close-btn" onclick="closeModal('note-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="note-tags-row" id="note-tag-chips"></div>
+    <div class="note-tags-row" id="note-custom-tag-chips"></div>
+    <div class="note-custom-tag-row"><input type="text" id="note-custom-tag-input" class="form-input" placeholder="Add custom tag..." onkeydown="if(event.key==='Enter'){event.preventDefault();addEditorCustomTag()}"><button type="button" class="btn-primary btn-secondary" onclick="addEditorCustomTag()">Add</button></div>
+    <textarea id="note-text" class="form-input note-text-input" placeholder="Optional free text (keep it brief)..." maxlength="120"></textarea>
+    <div class="modal-field-label sheet-label" id="note-history-label" style="display:none;">History</div>
+    <div id="note-history-list"></div>
+    <input type="hidden" id="note-wally-id">
+    <div class="sheet-actions">
+        <div class="btn-row"><button class="btn-primary" onclick="saveNote()">Save</button><button class="btn-primary btn-danger" onclick="deleteNote()">Clear</button></div>
     </div>
-    <input type="text" id="notes-search" class="search-bar" placeholder="Search Wally ID or keyword..." style="margin-bottom:12px;">
+</div></div>
+
+<div class="modal-overlay" id="notes-manager-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-notepad"></i></div><div class="sheet-titles"><h2>Notes Manager</h2></div><button class="modal-close-btn" onclick="closeModal('notes-manager-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <input type="text" id="notes-search" class="form-input" placeholder="Search Wally ID or keyword...">
     <div class="notes-filter-row" id="notes-filter-row"></div>
     <div id="notes-list-container"></div>
-    <button class="btn-cancel" onclick="closeModal('notes-manager-modal')">Close</button>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="openNoteModal('','manager')"><i class="ph ph-plus"></i>New Note</button>
+    </div>
 </div></div>
-<div class="modal-overlay" id="manual-add-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Manual Add</h2><div class="type-selector"><div class="type-opt selected" id="manual-opt-wally" onclick="setManualType('Wally')">Wally</div><div class="type-opt" id="manual-opt-cpu" onclick="setManualType('CPU')">CPU</div></div><div id="manual-wally-inputs"><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Wally Number</label><input type="text" id="manual-wally-id" class="form-input" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div></div><div id="manual-cpu-inputs" style="display:none;"><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Trailer Number</label><input type="text" id="manual-trailer-id" class="form-input" placeholder="e.g. TRL123" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Account Number</label><input type="text" id="manual-account-id" class="form-input" placeholder="e.g. ACCT456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:8px;display:block;">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="manual-chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="manual-chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="manual-chk-gv" value="GV"><span>GV</span></label></div></div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Unloader</label><select id="manual-unloader" class="form-input" onchange="checkManualCustomUnloader(this)"><option value="" selected>Unassigned</option></select><input type="text" id="manual-custom-unloader" class="form-input" style="display:none;margin-top:10px;" placeholder="Enter Name" autocapitalize="words"></div><div style="margin-bottom:20px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Assign to Hour</label><select id="manual-hour-select" class="form-input"><option value="1">1st Hour</option><option value="2">2nd Hour</option><option value="3">3rd Hour</option><option value="4">4th Hour</option><option value="5">5th Hour</option></select></div><button class="btn-primary" onclick="confirmManualAdd()">Add to Stats</button><button class="btn-cancel" onclick="closeModal('manual-add-modal')">Cancel</button></div></div>
-<div class="modal-overlay z-high" id="move-count-modal"><div class="modal-sheet"><h2 style="margin:0 0 10px;font-size:24px;text-align:center;">Move Door</h2><p style="text-align:center;color:var(--text-sub);margin-bottom:25px;">Count this door as a completion?</p><button class="btn-primary" onclick="handleMoveCount(true)">Yes</button><button class="btn-primary" onclick="handleMoveCount(false)" style="background:var(--bg);color:var(--text-main);margin-top:10px;">No</button><button class="btn-cancel" onclick="closeModal('move-count-modal')">Cancel</button></div></div>
-<div class="modal-overlay" id="changelog-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Changelog</h2><div id="changelog-content" style="max-height:300px;overflow-y:auto;font-size:14px;line-height:1.5;color:var(--text-sub);white-space:pre-wrap;"></div><button class="btn-cancel" onclick="closeModal('changelog-modal')" style="margin-top:20px;">Close</button></div></div>
-<div class="modal-overlay" id="export-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Export Data</h2><button class="btn-primary" onclick="exportLogsCSV()">Export CSV (Spreadsheet)</button><button class="btn-primary" onclick="exportLogsPDF()" style="margin-top:10px;background:var(--border);color:var(--text-main);">Export PDF (Report)</button><button class="btn-cancel" onclick="closeModal('export-modal')">Cancel</button></div></div>
-<div class="modal-overlay z-high" id="hour-attribution-modal"><div class="modal-sheet"><h2 style="margin:0 0 6px;font-size:24px;text-align:center;">Grace Period</h2><p id="attribution-window-text" style="text-align:center;color:var(--text-sub);margin-bottom:25px;">Assign completion to previous hour or current hour.</p><button class="btn-primary" onclick="resolveAttribution('Current')">Current Hour</button><button class="btn-primary" onclick="resolveAttribution('Previous')" style="background:var(--bg);color:var(--text-main);margin-top:10px;">Previous Hour</button></div></div>
-<div class="modal-overlay" id="filter-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Filter Logs</h2><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;display:block;margin-bottom:5px;">By Date</label><input type="date" id="filter-date-input" class="form-input" style="padding:12px;"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;display:block;margin-bottom:5px;">By Door</label><div class="filter-grid" id="filter-grid"></div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;display:block;margin-bottom:5px;">By Unloader</label><select id="filter-unloader-select" class="form-input"><option value="All">All Unloaders</option></select></div><button class="btn-primary" onclick="applyFilter()">Apply Filters</button><button class="btn-cancel" onclick="closeModal('filter-modal')">Cancel</button></div></div>
-<div class="modal-overlay z-high" id="duplicate-wally-modal"><div class="modal-sheet"><h2 style="margin:0 0 10px;font-size:24px;text-align:center;">Duplicate Wally Detected</h2><div style="background:var(--border-light);padding:15px;border-radius:12px;margin-bottom:20px;font-size:14px;line-height:1.5;"><p style="margin:0 0 10px;">Wally <strong id="dup-wally-id"></strong> was already completed.</p><div style="display:flex;justify-content:space-between;"><span style="color:var(--text-sub);">Door:</span><strong id="dup-door"></strong></div><div style="display:flex;justify-content:space-between;margin-top:5px;"><span style="color:var(--text-sub);">Completed:</span><strong id="dup-time"></strong></div><div style="display:flex;justify-content:space-between;margin-top:5px;"><span style="color:var(--text-sub);">Unloader:</span><strong id="dup-unloader"></strong></div></div><button class="btn-primary" onclick="continueWithDuplicate()">Continue Anyway</button><button class="btn-cancel" onclick="closeModal('duplicate-wally-modal')" style="margin-top:10px;">Cancel</button></div></div>
-<div class="modal-overlay" id="input-modal"><div class="modal-sheet"><div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Onboard Door <span id="modal-door-num"></span></h2><button class="modal-close-btn" onclick="closeModal('input-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div><div id="onboard-form-container"><div class="type-selector" id="onboard-type-selector"><div class="type-opt selected" id="opt-wally" onclick="setType('Wally')">Wally</div><div class="type-opt" id="opt-cpu" onclick="setType('CPU')">CPU</div></div><div id="wally-inputs"><div style="margin-bottom:6px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Wally Number</label><input type="text" id="input-wally-id" class="form-input" style="margin-bottom:10px;" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'');updateOnboardingNotePreview(this.value)"></div><div id="onboarding-note-preview" style="display:none;"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Notes</label><div class="note-tags-row" id="onboard-tag-chips"></div><div class="note-custom-tag-row"><input type="text" id="onboard-custom-tag-input" class="note-custom-tag-input" placeholder="Add custom tag..." onkeydown="if(event.key==='Enter'){event.preventDefault();addOnboardCustomTag()}"><button type="button" class="note-custom-tag-add-btn" onclick="addOnboardCustomTag()">Add</button></div><div class="note-tags-row" id="onboard-custom-tag-chips" style="margin-top:6px;"></div><textarea id="onboard-note-text" class="note-text-input" placeholder="Optional free text (keep it brief)..." maxlength="120" style="margin-top:8px;"></textarea></div></div><div id="cpu-inputs" style="display:none;"><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Trailer Number</label><input type="text" id="input-trailer-id" class="form-input" placeholder="e.g. MTRZ123456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Account Number</label><input type="text" id="input-account-id" class="form-input" placeholder="e.g. ACCT456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:8px;display:block;">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="chk-gv" value="GV"><span>GV</span></label></div></div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Assigned Unloader (Optional)</label><select id="select-unloader" class="form-input" onchange="checkCustomUnloader(this)"><option value="" selected>Unassigned</option></select><input type="text" id="input-custom-unloader" class="form-input" style="display:none;margin-top:10px;" placeholder="Enter Name" autocapitalize="words"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Start Time</label><input type="time" id="input-onboard-time" class="form-input"></div><button class="btn-primary" id="btn-start-unload" onclick="confirmArrival(false)">Start Unload</button><button class="btn-primary" onclick="confirmArrival(true)" style="background:var(--accent-blue);margin-top:10px;">Stage Only (No Unloader Yet)</button></div><div id="unavailable-msg" style="display:none;text-align:center;padding:30px 0;"><i class="ph ph-prohibit" style="font-size:48px;color:var(--text-sub);margin-bottom:10px;"></i><div style="font-size:18px;font-weight:700;color:var(--text-main);">Bay Unavailable</div><div style="font-size:14px;color:var(--text-sub);">This bay is currently marked for maintenance or offline.</div></div><button class="btn-primary btn-history" onclick="viewDoorLogs(currentDoor)">View History</button><button class="btn-primary" id="btn-toggle-availability" onclick="handleAvailabilityToggle()" style="background:var(--surface-raised);border:1.5px solid var(--border);color:var(--text-main);margin-top:10px;">Mark Unavailable</button><button class="btn-cancel" onclick="closeModal('input-modal')">Cancel</button></div></div>
-<div class="modal-overlay" id="add-unloader-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Add New Unloader</h2><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Unloader Name</label><input type="text" id="input-new-unloader-name" class="form-input" placeholder="e.g. John Doe" autocapitalize="words"></div><button class="btn-primary" onclick="confirmAddUnloader()">Add Name</button><button class="btn-cancel" onclick="closeModal('add-unloader-modal')">Cancel</button></div></div>
-<div class="modal-overlay" id="active-detail-modal"><div class="modal-sheet"><h2 style="margin:0 0 16px;font-size:24px;text-align:center;">Active Door <span id="detail-door-num"></span></h2><div style="margin-bottom:20px;background:linear-gradient(160deg,rgba(255,255,255,0.95),rgba(226,236,255,0.88));border:1px solid var(--glass-border);border-radius:var(--radius-md);overflow:hidden;"><div class="detail-row"><span class="detail-label">Type</span><span class="detail-value" id="detail-type"></span></div><div class="detail-row"><span class="detail-label">ID #</span><span class="detail-value" id="detail-id"></span></div><div class="detail-row" id="row-account" style="display:none;"><span class="detail-label">Account #</span><span class="detail-value" id="detail-account"></span></div><div class="detail-row" id="row-cpu-opts" style="display:none;"><span class="detail-label">Options</span><span class="detail-value" id="detail-cpu-opts"></span></div><div class="detail-row"><span class="detail-label">Unloader</span><span class="detail-value" id="detail-unloader"></span></div><div class="detail-row"><span class="detail-label">Arrived</span><span class="detail-value" id="detail-time"></span></div><div class="detail-row" id="row-labor-start" style="display:none;"><span class="detail-label">Labor Start</span><span class="detail-value" id="detail-labor-time"></span></div><div class="detail-row"><span class="detail-label">Door Time</span><span class="detail-value" id="detail-duration">0m</span></div><div class="detail-row" id="row-unload-time" style="display:none;"><span class="detail-label">Unload Time</span><span class="detail-value" id="detail-unload-duration">0m</span></div><div class="detail-row" id="row-dwell" style="display:none;"><span class="detail-label" style="color:var(--accent-orange);">Dwell</span><span class="detail-value" id="detail-dwell" style="color:var(--accent-orange);"></span></div></div><div id="row-cpu-next" style="display:none;border-top:1px solid var(--border-light);padding:14px 0;margin-bottom:14px;">
-  <div id="cpu-next-wally-row">
-    <label style="display:flex;align-items:center;gap:12px;cursor:pointer;">
-      <input type="checkbox" id="chk-cpu-next" style="width:20px;height:20px;accent-color:var(--text-main);cursor:pointer;">
-      <span style="font-size:15px;font-weight:700;color:var(--text-main);">CPU replacing this Wally</span>
-    </label>
-    <div style="font-size:12px;color:var(--text-sub);margin-top:6px;margin-left:32px;">Team will be notified Door <span id="cpu-next-door-num"></span> is going CPU next.</div>
-  </div>
-  <div id="cpu-next-cpu-row" style="display:none;">
-    <div style="font-size:13px;font-weight:800;color:var(--text-main);margin-bottom:10px;">What's replacing this CPU? (optional)</div>
-    <label style="display:flex;align-items:center;gap:12px;cursor:pointer;margin-bottom:10px;" onclick="setCpuReplacement('CPU')">
-      <input type="checkbox" id="chk-replace-cpu" style="width:20px;height:20px;accent-color:var(--text-main);cursor:pointer;" onclick="setCpuReplacement('CPU')">
-      <span style="font-size:15px;font-weight:700;color:var(--text-main);">CPU -- another CPU is coming</span>
-    </label>
-    <label style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="setCpuReplacement('Wally')">
-      <input type="checkbox" id="chk-replace-wally" style="width:20px;height:20px;accent-color:var(--accent-blue);cursor:pointer;" onclick="setCpuReplacement('Wally')">
-      <span style="font-size:15px;font-weight:700;color:var(--accent-blue);">Wally -- a Wally is coming</span>
-    </label>
-    <div style="font-size:12px;color:var(--text-sub);margin-top:8px;">Team will be notified what is rolling to Door <span class="cpu-next-door-num-ref"></span> next.</div>
-  </div>
-</div><label id="skip-share-row" style="display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--border-light);cursor:pointer;"><input type="checkbox" id="chk-skip-share" style="width:20px;height:20px;accent-color:var(--text-main);cursor:pointer;flex-shrink:0;"><span style="font-size:15px;font-weight:700;color:var(--text-main);">Skip share sheet</span></label><button class="btn-primary btn-danger" onclick="confirmCompleteDoor()">Complete Unload</button><div class="modal-actions-row"><button class="modal-icon-btn" id="btn-detail-note" onclick="openEditNoteFromActive()" style="flex:1;display:none;"><i class="ph ph-note-pencil"></i></button><button class="modal-icon-btn" onclick="openEditActiveModalFromDetail()" style="flex:1"><i class="ph ph-pencil-simple"></i></button><button class="modal-icon-btn" onclick="openMoveMenu()" style="flex:1;background:#fff;border:1px solid var(--border);"><i class="ph ph-arrows-left-right"></i></button><button class="btn-primary btn-history" onclick="viewDoorLogs(detailDoor)" style="flex:3;margin:0;">View History</button></div><button class="btn-cancel" onclick="closeModal('active-detail-modal')">Close</button></div></div>
-<div class="h-modal-overlay" id="ht-edit-times-modal">
-  <div class="h-modal-sheet">
-    <div class="h-modal-handle"></div>
-    <div class="h-modal-title" id="ht-edit-times-title">Edit Times</div>
-    <div class="modal-field-group">
-      <label class="modal-field-label">Start time</label>
-      <input type="time" id="ht-edit-start" class="h-modal-input" oninput="htPreviewEditTimes()">
+
+<div class="modal-overlay" id="manual-add-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-pencil-simple-line"></i></div><div class="sheet-titles"><h2>Manual Add</h2></div><button class="modal-close-btn" onclick="closeModal('manual-add-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="type-selector"><div class="type-opt selected" id="manual-opt-wally" onclick="setManualType('Wally')">Wally</div><div class="type-opt" id="manual-opt-cpu" onclick="setManualType('CPU')">CPU</div></div>
+    <div id="manual-wally-inputs"><div class="modal-field-group"><label class="modal-field-label">Wally Number</label><input type="text" id="manual-wally-id" class="form-input input-big" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
     </div>
-    <div class="modal-field-group">
-      <label class="modal-field-label">End time</label>
-      <input type="time" id="ht-edit-end" class="h-modal-input" oninput="htPreviewEditTimes()">
+    <div id="manual-cpu-inputs" style="display:none;"><div class="modal-field-group"><label class="modal-field-label">Trailer Number</label><input type="text" id="manual-trailer-id" class="form-input input-big" placeholder="e.g. TRL123" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Account Number</label><input type="text" id="manual-account-id" class="form-input" placeholder="e.g. ACCT456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="manual-chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="manual-chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="manual-chk-gv" value="GV"><span>GV</span></label></div></div>
     </div>
-    <div style="background:var(--border-light);border-radius:var(--radius-md);padding:13px;text-align:center;margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-sub);">Hours</div>
-      <div id="ht-edit-preview" style="font-size:24px;font-weight:900;color:var(--text-main);letter-spacing:-0.8px;margin-top:3px;">0.00</div>
-      <div id="ht-edit-note" style="font-size:11px;color:var(--text-muted);font-weight:600;margin-top:3px;"></div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="manual-unloader" class="form-input" onchange="checkManualCustomUnloader(this)"><option value="" selected>Unassigned</option></select><input type="text" id="manual-custom-unloader" class="form-input" placeholder="Enter Name" autocapitalize="words" style="display:none;margin-top:10px;"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Assign to Hour</label><select id="manual-hour-select" class="form-input"><option value="1">1st Hour</option><option value="2">2nd Hour</option><option value="3">3rd Hour</option><option value="4">4th Hour</option><option value="5">5th Hour</option></select></div>
     </div>
-    <div class="h-modal-row">
-      <button class="h-modal-cancel" onclick="htCloseModal('ht-edit-times-modal')">Cancel</button>
-      <button class="h-modal-confirm" onclick="htApplyEditTimes()">Save</button>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmManualAdd()">Add to Stats</button>
     </div>
-  </div>
-</div>
+</div></div>
+
+<div class="modal-overlay z-high" id="move-count-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-arrows-left-right"></i></div><div class="sheet-titles"><h2>Move Door</h2><p class="sheet-sub">Count this door as a completion?</p></div><button class="modal-close-btn" onclick="closeModal('move-count-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-actions">
+        <div class="btn-row"><button class="btn-primary" onclick="handleMoveCount(true)">Yes</button><button class="btn-primary btn-secondary" onclick="handleMoveCount(false)">No</button></div>
+    </div>
+</div></div>
+
+<div class="modal-overlay" id="changelog-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-list-bullets"></i></div><div class="sheet-titles"><h2>Changelog</h2></div><button class="modal-close-btn" onclick="closeModal('changelog-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="changelog-content" class="sheet-card changelog-text"></div>
+</div></div>
+
+<div class="modal-overlay" id="export-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-export"></i></div><div class="sheet-titles"><h2>Export Data</h2></div><button class="modal-close-btn" onclick="closeModal('export-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="exportLogsCSV()">Export CSV (Spreadsheet)</button><button class="btn-primary btn-secondary" onclick="exportLogsPDF()">Export PDF (Report)</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay z-high" id="hour-attribution-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-clock"></i></div><div class="sheet-titles"><h2>Grace Period</h2><p class="sheet-sub" id="attribution-window-text">Assign completion to previous hour or current hour.</p></div></div>
+    <div class="sheet-actions">
+        <div class="btn-row"><button class="btn-primary" onclick="resolveAttribution('Current')">Current Hour</button><button class="btn-primary btn-secondary" onclick="resolveAttribution('Previous')">Previous Hour</button></div>
+    </div>
+</div></div>
+
+<div class="modal-overlay" id="filter-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-faders"></i></div><div class="sheet-titles"><h2>Filter Logs</h2></div><button class="modal-close-btn" onclick="closeModal('filter-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Door</label><div class="filter-grid" id="filter-grid"></div></div>
+    <div class="modal-field-group"><label class="modal-field-label">Type</label><div class="filter-grid cols-3" id="filter-type-grid"></div></div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="filter-unloader-select" class="form-input" onchange="pickLogFilter('unloader',this.value)"><option value="All">All Unloaders</option></select></div>
+    <div class="modal-field-group"><label class="modal-field-label">Date</label><input type="date" id="filter-date-input" class="form-input" onchange="pickLogFilter('date',this.value||'All')"></div>
+    </div>
+    <div class="sheet-actions">
+        <button class="btn-primary" id="filter-apply-btn" onclick="applyFilter()">Show Logs</button><button class="btn-primary btn-secondary" onclick="resetFilterDraft()">Clear Filters</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay z-high" id="duplicate-wally-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-warning"></i></div><div class="sheet-titles"><h2>Duplicate Wally</h2><p class="sheet-sub">Wally <strong id="dup-wally-id"></strong> was already completed.</p></div><button class="modal-close-btn" onclick="closeModal('duplicate-wally-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card"><div class="detail-row"><span class="detail-label">Door</span><span class="detail-value" id="dup-door"></span></div><div class="detail-row"><span class="detail-label">Completed</span><span class="detail-value" id="dup-time"></span></div><div class="detail-row"><span class="detail-label">Unloader</span><span class="detail-value" id="dup-unloader"></span></div></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="continueWithDuplicate()">Continue Anyway</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay" id="input-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="bay-circle sheet-door" id="modal-door-num"></div><div class="sheet-titles"><h2>Onboard</h2><p class="sheet-sub" id="modal-door-sub"></p></div><button class="sheet-opts-btn" onclick="openDoorOptions(currentDoor)" aria-label="Door options"><i class="ph ph-sliders-horizontal"></i><span class="opts-badge" id="onboard-note-badge" style="display:none;"></span></button><button class="modal-close-btn" onclick="closeModal('input-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="onboard-form-container">
+    <div class="type-selector" id="onboard-type-selector"><div class="type-opt selected" id="opt-wally" onclick="setType('Wally')">Wally</div><div class="type-opt" id="opt-cpu" onclick="setType('CPU')">CPU</div></div>
+    <div id="wally-inputs"><div class="modal-field-group"><label class="modal-field-label">Wally Number</label><input type="text" id="input-wally-id" class="form-input input-big" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'');updateOnboardingNotePreview(this.value)"></div>
+    <div id="onboarding-note-preview" style="display:none;"></div></div>
+    <div id="cpu-inputs" style="display:none;"><div class="modal-field-group"><label class="modal-field-label">Trailer Number</label><input type="text" id="input-trailer-id" class="form-input input-big" placeholder="e.g. MTRZ123456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Account Number</label><input type="text" id="input-account-id" class="form-input" placeholder="e.g. ACCT456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div>
+    </div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="select-unloader" class="form-input" onchange="checkCustomUnloader(this)"><option value="" selected>Unassigned</option></select><input type="text" id="input-custom-unloader" class="form-input" placeholder="Enter Name" autocapitalize="words" style="display:none;margin-top:10px;"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Start Time</label><input type="time" id="input-onboard-time" class="form-input"></div>
+    </div>
+    <div id="cpu-cargo" style="display:none;"><div class="modal-field-group"><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="chk-gv" value="GV"><span>GV</span></label></div></div>
+    </div>
+    <div class="sheet-actions"><div class="btn-row"><button class="btn-primary" id="btn-start-unload" onclick="confirmArrival(false)"><i class="ph ph-play-circle"></i>Start Unload</button><button class="btn-primary btn-stage" id="btn-stage" onclick="confirmArrival(true)">Stage</button></div></div>
+    </div>
+    <div id="unavailable-msg" style="display:none;"><div class="sheet-card" style="padding:16px;text-align:center"><div class="fig-sub">This door is marked unavailable. Idle time is not counted while it is.</div></div>
+    <div class="sheet-actions"><button class="btn-primary" id="btn-toggle-availability" onclick="handleAvailabilityToggle()">Mark Available</button></div></div>
+</div></div>
+
+<div class="modal-overlay" id="add-unloader-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-user-plus"></i></div><div class="sheet-titles"><h2>Add New Unloader</h2></div><button class="modal-close-btn" onclick="closeModal('add-unloader-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Unloader Name</label><input type="text" id="input-new-unloader-name" class="form-input" placeholder="e.g. John Doe" autocapitalize="words"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmAddUnloader()">Add Name</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay" id="active-detail-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="bay-circle sheet-door" id="detail-door-num"></div><div class="sheet-titles"><h2 id="detail-door-title">Active Door</h2><p class="sheet-sub" id="detail-door-sub"></p></div><button class="sheet-opts-btn" onclick="openDoorOptions(detailDoor)" aria-label="Door options"><i class="ph ph-sliders-horizontal"></i></button><button class="modal-close-btn" onclick="closeModal('active-detail-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card"><div class="detail-row"><span class="detail-label">Type</span><span class="detail-value" id="detail-type"></span></div><div class="detail-row"><span class="detail-label">ID #</span><span class="detail-value" id="detail-id"></span></div><div class="detail-row" id="row-account" style="display:none;"><span class="detail-label">Account #</span><span class="detail-value" id="detail-account"></span></div><div class="detail-row" id="row-cpu-opts" style="display:none;"><span class="detail-label">Options</span><span class="detail-value" id="detail-cpu-opts"></span></div><div class="detail-row"><span class="detail-label">Unloader</span><span class="detail-value" id="detail-unloader"></span></div><div class="detail-row"><span class="detail-label">Arrived</span><span class="detail-value" id="detail-time"></span></div><div class="detail-row" id="row-labor-start" style="display:none;"><span class="detail-label">Labor Start</span><span class="detail-value" id="detail-labor-time"></span></div><div class="detail-row"><span class="detail-label">Door Time</span><span class="detail-value" id="detail-duration"></span></div><div class="detail-row" id="row-unload-time" style="display:none;"><span class="detail-label">Unload Time</span><span class="detail-value" id="detail-unload-duration"></span></div><div class="detail-row" id="row-dwell" style="display:none;"><span class="detail-label">Dwell</span><span class="detail-value stat-warn" id="detail-dwell"></span></div></div>
+    <div class="sheet-card"><div id="row-cpu-next"><div id="cpu-next-wally-row"><label class="switch-row"><span class="opt-text"><b>CPU replacing this Wally</b><small>Tells the team Door <span id="cpu-next-door-num"></span> is going CPU next</small></span><input type="checkbox" class="switch" id="chk-cpu-next"></label></div><div id="cpu-next-cpu-row" style="display:none;"><label class="switch-row"><span class="opt-text"><b>Another CPU is coming</b><small>Tells the team what is rolling to Door <span class="cpu-next-door-num-ref"></span> next</small></span><input type="checkbox" class="switch" id="chk-replace-cpu" onchange="setCpuReplacement('CPU')"></label><label class="switch-row"><span class="opt-text"><b>A Wally is coming</b><small>Tells the team what is rolling to Door <span class="cpu-next-door-num-ref"></span> next</small></span><input type="checkbox" class="switch" id="chk-replace-wally" onchange="setCpuReplacement('Wally')"></label></div></div><label class="switch-row" id="skip-share-row"><span class="opt-text"><b>Skip share sheet</b></span><input type="checkbox" class="switch" id="chk-skip-share"></label></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmCompleteDoor()"><i class="ph ph-check-circle"></i>Complete Unload</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay z-high" id="door-options-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="bay-circle sheet-door" id="door-options-num"></div><div class="sheet-titles"><h2>Door Options</h2><p class="sheet-sub" id="door-options-sub"></p></div><button class="modal-close-btn" onclick="closeModal('door-options-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card" id="door-options-list"><div class="opt-row" id="opt-notes" role="button" tabindex="0" onclick="doorOptNotes()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-icon"><i class="ph ph-note-pencil"></i></span><span class="opt-text"><b>Notes</b><small id="opt-notes-sub"></small></span><i class="ph ph-caret-right"></i></div><div class="opt-row" id="opt-edit" role="button" tabindex="0" onclick="doorOptEdit()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-icon"><i class="ph ph-pencil-simple"></i></span><span class="opt-text"><b>Edit trailer</b><small id="opt-edit-sub">Number, unloader, times or door</small></span><i class="ph ph-caret-right"></i></div><div class="opt-row" id="opt-move" role="button" tabindex="0" onclick="doorOptMove()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-icon"><i class="ph ph-arrows-left-right"></i></span><span class="opt-text"><b>Move or mark incomplete</b><small id="opt-move-sub">Small Sort, Bulk Directs or no unload</small></span><i class="ph ph-caret-right"></i></div><div class="opt-row" id="opt-history" role="button" tabindex="0" onclick="openDoorHistory()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-icon"><i class="ph ph-clock"></i></span><span class="opt-text"><b>Door history</b><small id="opt-history-sub"></small></span><i class="ph ph-caret-right"></i></div><div class="opt-row" id="opt-unavailable" role="button" tabindex="0" onclick="doorOptUnavailable()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-icon"><i class="ph ph-prohibit"></i></span><span class="opt-text"><b>Mark unavailable</b><small id="opt-unavailable-sub">Take this door out of use</small></span><span class="toggle-switch" id="opt-unavailable-switch"></span></div></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="closeModal('door-options-modal')">Done</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay z-high" id="onboard-notes-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="bay-circle sheet-door" id="onboard-notes-num"></div><div class="sheet-titles"><h2>Notes</h2><p class="sheet-sub" id="onboard-notes-sub"></p></div><button class="modal-close-btn" onclick="closeModal('onboard-notes-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="onboard-notes-onfile"></div>
+    <div class="note-tags-row" id="onboard-tag-chips"></div>
+    <div class="note-tags-row" id="onboard-custom-tag-chips"></div>
+    <div class="note-custom-tag-row"><input type="text" id="onboard-custom-tag-input" class="form-input" placeholder="Add custom tag..." onkeydown="if(event.key==='Enter'){event.preventDefault();addOnboardCustomTag()}"><button type="button" class="btn-primary btn-secondary" onclick="addOnboardCustomTag()">Add</button></div>
+    <textarea id="onboard-note-text" class="form-input note-text-input" placeholder="Optional free text (keep it brief)..." maxlength="120" oninput="updateOnboardNoteSummary()"></textarea>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="closeModal('onboard-notes-modal')">Done</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay z-high" id="door-history-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="bay-circle sheet-door" id="door-history-num"></div><div class="sheet-titles"><h2>Door History</h2><p class="sheet-sub" id="door-history-sub"></p></div><button class="modal-close-btn" onclick="closeModal('door-history-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card" id="door-history-list"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary btn-secondary" onclick="viewDoorLogs(optionsDoor)">Open in Logs</button>
+    </div>
+</div></div>
+
+<div class="h-modal-overlay" id="ht-edit-times-modal" onclick="htOverlayClick(event,'ht-edit-times-modal')"><div class="h-modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-clock"></i></div><div class="sheet-titles"><h2 class="h-modal-title" id="ht-edit-times-title">Edit Times</h2></div><button class="modal-close-btn" onclick="htCloseModal('ht-edit-times-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Start Time</label><input type="time" id="ht-edit-start" class="form-input" oninput="htPreviewEditTimes()"></div>
+    <div class="modal-field-group"><label class="modal-field-label">End Time</label><input type="time" id="ht-edit-end" class="form-input" oninput="htPreviewEditTimes()"></div>
+    </div>
+    <div class="sheet-card sheet-figure"><div class="fig-label">Hours</div><div class="fig-val" id="ht-edit-preview">0.00</div><div class="fig-sub" id="ht-edit-note"></div></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="htApplyEditTimes()">Save</button>
+    </div>
+</div></div>
+
 <div class="modal-overlay z-high" id="obs-swap-modal"><div class="modal-sheet">
-    <h2 style="margin:0 0 10px;font-size:24px;text-align:center;">Observation Reassigned</h2>
-    <p id="obs-swap-text" style="text-align:center;color:var(--text-sub);margin-bottom:22px;font-size:15px;line-height:1.45;"></p>
-    <button class="btn-primary" onclick="closeModal('obs-swap-modal')">Got It</button>
-    <button class="btn-cancel" onclick="closeModal('obs-swap-modal');openObservation()">Open Tracker</button>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-eye"></i></div><div class="sheet-titles"><h2>Observation Reassigned</h2><p class="sheet-sub" id="obs-swap-text"></p></div><button class="modal-close-btn" onclick="closeModal('obs-swap-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="closeModal('obs-swap-modal')">Got It</button><button class="btn-primary btn-secondary" onclick="closeModal('obs-swap-modal');openObservation()">Open Tracker</button>
+    </div>
 </div></div>
-<div class="modal-overlay" id="observation-modal"><div class="modal-sheet" style="max-height:calc(100dvh - var(--safe-top) - 24px);overflow-y:auto;">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Observation</h2><button class="modal-close-btn" onclick="closeModal('observation-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <div id="obs-today-card" style="background:var(--border-light);border-radius:var(--radius-md);padding:18px 16px;text-align:center;margin-bottom:16px;">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-sub);">Today</div>
-        <div id="obs-today-name" style="font-size:26px;font-weight:900;color:var(--text-main);letter-spacing:-0.8px;margin-top:6px;">&mdash;</div>
-        <div id="obs-today-sub" style="font-size:12px;color:var(--text-muted);font-weight:600;margin-top:4px;"></div>
+
+<div class="modal-overlay" id="observation-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-eye"></i></div><div class="sheet-titles"><h2>Observation</h2></div><button class="modal-close-btn" onclick="closeModal('observation-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="obs-today-card"><div class="sheet-card sheet-figure"><div class="fig-label">Today</div><div class="fig-val" id="obs-today-name">&mdash;</div><div class="fig-sub" id="obs-today-sub"></div></div>
     </div>
-    <div style="display:flex;gap:10px;margin-bottom:10px;">
-        <button class="btn-primary" id="obs-done-btn" style="flex:1;margin:0;" onclick="obsMarkDone()">Mark Observed</button>
-        <button class="btn-primary btn-history" style="flex:0 0 auto;width:96px;margin:0;" onclick="obsSkip()">Skip</button>
-    </div>
-    <div class="note-editor-section-label">Change today&rsquo;s employee</div>
-    <select id="obs-manual-select" class="form-input" onchange="if(this.value)obsSetManual(this.value)"></select>
-    <div class="note-editor-section-label" id="obs-history-label" style="display:none;">Recent</div>
+    <div class="modal-field-group"><label class="modal-field-label">Change today&rsquo;s employee</label><select id="obs-manual-select" class="form-input" onchange="if(this.value)obsSetManual(this.value)"></select></div>
+    <div class="modal-field-label sheet-label" id="obs-history-label" style="display:none;">Recent</div>
     <div id="obs-history-list"></div>
-    <button class="btn-cancel" onclick="closeModal('observation-modal')">Close</button>
+    <div class="sheet-actions">
+        <div class="btn-row"><button class="btn-primary" id="obs-done-btn" onclick="obsMarkDone()">Mark Observed</button><button class="btn-primary btn-secondary" onclick="obsSkip()">Skip</button></div>
+    </div>
 </div></div>
+
 <div class="modal-overlay z-high" id="team-role-modal"><div class="modal-sheet">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;" id="team-role-name">Role</h2><button class="modal-close-btn" onclick="closeModal('team-role-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <div class="settings-group" style="margin-top:4px;">
-        <div class="settings-row"><span class="settings-label">PS9 Twilight</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="PS9 Twilight" tabindex="0" id="switch-team-core" onclick="toggleTeamRole('core')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleTeamRole('core')"></div></div>
-        <div class="settings-row"><span class="settings-label">Permanent</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Permanent" tabindex="0" id="switch-team-permanent" onclick="toggleTeamRole('permanent')" onkeydown="if(event.key==='Enter'||event.key===' ')toggleTeamRole('permanent')"></div></div>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-user"></i></div><div class="sheet-titles"><h2 id="team-role-name">Role</h2></div><button class="modal-close-btn" onclick="closeModal('team-role-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card"><div class="switch-row" onclick="toggleTeamRole('core')"><span class="opt-text"><b>PS9 Twilight</b></span><span class="toggle-switch" role="switch" aria-checked="false" aria-label="PS9 Twilight" tabindex="0" id="switch-team-core" onkeydown="if(event.key==='Enter'||event.key===' ')toggleTeamRole('core')"></span></div><div class="switch-row" onclick="toggleTeamRole('permanent')"><span class="opt-text"><b>Permanent</b></span><span class="toggle-switch" role="switch" aria-checked="false" aria-label="Permanent" tabindex="0" id="switch-team-permanent" onkeydown="if(event.key==='Enter'||event.key===' ')toggleTeamRole('permanent')"></span></div></div>
+    <p id="team-role-note" class="sheet-note"></p>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="closeModal('team-role-modal')">Done</button>
     </div>
-    <p id="team-role-note" style="font-size:13px;line-height:1.5;color:var(--text-sub);margin:14px 2px 0;"></p>
-    <button class="btn-primary" onclick="closeModal('team-role-modal')" style="margin-top:18px;">Done</button>
 </div></div>
+
 <div class="modal-overlay z-high" id="obs-edit-modal"><div class="modal-sheet">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Edit Observation</h2><button class="modal-close-btn" onclick="closeModal('obs-edit-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <div id="obs-edit-date" style="text-align:center;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-sub);margin-bottom:16px;"></div>
-    <div class="note-editor-section-label">Status</div>
-    <div class="type-selector">
-        <div class="type-opt" id="obs-edit-status-pending" onclick="obsEditSetStatus('pending')">Pending</div>
-        <div class="type-opt" id="obs-edit-status-done" onclick="obsEditSetStatus('done')">Observed</div>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-eye"></i></div><div class="sheet-titles"><h2>Edit Observation</h2><p class="sheet-sub" id="obs-edit-date"></p></div><button class="modal-close-btn" onclick="closeModal('obs-edit-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Status</label><div class="type-selector"><div class="type-opt" id="obs-edit-status-pending" onclick="obsEditSetStatus('pending')">Pending</div><div class="type-opt" id="obs-edit-status-done" onclick="obsEditSetStatus('done')">Observed</div></div></div>
+    <div class="modal-field-group"><label class="modal-field-label">Employee</label><select id="obs-edit-name" class="form-input" onchange="obsEditSetName(this.value)"></select></div>
+    <div id="obs-edit-note" class="sheet-note"></div>
+    <div class="sheet-actions">
+        <div class="btn-row"><button class="btn-primary" onclick="closeModal('obs-edit-modal')">Done</button><button class="btn-primary btn-danger" onclick="obsEditDelete()">Delete Entry</button></div>
     </div>
-    <div class="note-editor-section-label">Employee</div>
-    <select id="obs-edit-name" class="form-input" onchange="obsEditSetName(this.value)"></select>
-    <div id="obs-edit-note" style="font-size:11.5px;color:var(--text-muted);font-weight:600;line-height:1.45;margin:-8px 0 16px;"></div>
-    <button class="btn-primary" onclick="closeModal('obs-edit-modal')">Done</button>
-    <button class="btn-primary btn-danger" onclick="obsEditDelete()">Delete Entry</button>
 </div></div>
-<div class="modal-overlay" id="checklist-modal"><div class="modal-sheet" style="max-height:calc(100dvh - var(--safe-top) - 24px);overflow-y:auto;">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Nightly Checklist</h2><button class="modal-close-btn" onclick="closeModal('checklist-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <div id="checklist-progress" style="text-align:center;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-sub);margin-bottom:16px;"></div>
-    <div id="checklist-items" style="margin-bottom:16px;"></div>
-    <button class="btn-primary" id="checklist-share-btn" onclick="checklistShare()">Share Report</button>
-    <button class="btn-cancel" onclick="closeModal('checklist-modal')">Close</button>
+
+<div class="modal-overlay" id="checklist-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-check-square-offset"></i></div><div class="sheet-titles"><h2>Nightly Checklist</h2><p class="sheet-sub" id="checklist-progress"></p></div><button class="modal-close-btn" onclick="closeModal('checklist-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="checklist-items" class="sheet-card"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" id="checklist-share-btn" onclick="checklistShare()">Share Report</button>
+    </div>
 </div></div>
+
 <div class="modal-overlay" id="methods-modal"><div class="modal-sheet">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Methods</h2><button class="modal-close-btn" onclick="closeModal('methods-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <div class="settings-group" style="margin-bottom:16px;">
-        <div class="settings-row" role="button" tabindex="0" style="cursor:pointer;" onclick="openObservation()"
-             onkeydown="if(event.key==='Enter'||event.key===' ')this.click()">
-            <span class="settings-label"><i class="ph ph-eye" style="margin-right:8px;"></i>Observation Tracker</span>
-            <span style="display:flex;align-items:center;gap:8px;">
-                <span id="methods-obs-name" style="font-size:12px;font-weight:800;color:var(--text-sub);"></span>
-                <i class="ph ph-caret-right" style="color:var(--text-muted);"></i>
-            </span>
-        </div>
-    </div>
-    <button class="btn-cancel" onclick="closeModal('methods-modal')">Close</button>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-list-checks"></i></div><div class="sheet-titles"><h2>Methods</h2></div><button class="modal-close-btn" onclick="closeModal('methods-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card"><div class="opt-row" id="methods-obs" role="button" tabindex="0" onclick="openObservation()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-icon"><i class="ph ph-eye"></i></span><span class="opt-text"><b>Observation Tracker</b><small id="methods-obs-name"></small></span><i class="ph ph-caret-right"></i></div></div>
 </div></div>
+
 <div class="modal-overlay z-high" id="onboard-start-shift-modal"><div class="modal-sheet">
-    <h2 style="margin:0 0 10px;font-size:24px;text-align:center;">Shift Not Started</h2>
-    <p id="onboard-start-sub" style="text-align:center;color:var(--text-sub);margin-bottom:22px;font-size:15px;line-height:1.45;"></p>
-    <button class="btn-primary" onclick="promptStartShiftYes()"><i class="ph ph-play-circle" style="margin-right:8px;"></i>Start Shift Now</button>
-    <button class="btn-cancel" onclick="closeModal('onboard-start-shift-modal')">Not Yet</button>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-play-circle"></i></div><div class="sheet-titles"><h2>Shift Not Started</h2><p class="sheet-sub" id="onboard-start-sub"></p></div><button class="modal-close-btn" onclick="closeModal('onboard-start-shift-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="promptStartShiftYes()"><i class="ph ph-play-circle"></i>Start Shift Now</button><button class="btn-primary btn-secondary" onclick="closeModal('onboard-start-shift-modal')">Not Yet</button>
+    </div>
 </div></div>
+
 <div class="modal-overlay z-high" id="start-shift-bays-modal"><div class="modal-sheet">
-  <h2 style="margin:0 0 10px;font-size:24px;text-align:center;">Trailers Still Onboard</h2>
-  <p style="text-align:center;color:var(--text-sub);margin-bottom:6px;font-size:15px;">
-    There are <strong id="start-shift-bay-count"></strong> trailer(s) currently active.
-    What should happen to them?
-  </p>
-  <button class="btn-primary" style="margin-bottom:12px;" onclick="confirmStartShift(true)">
-    Add to New Shift
-  </button>
-  <button class="btn-primary btn-danger" style="margin-bottom:12px;" onclick="confirmStartShift(false)">
-    Remove All &amp; Start Fresh
-  </button>
-  <button class="btn-cancel" onclick="closeModal('start-shift-bays-modal')">Cancel</button>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-warning"></i></div><div class="sheet-titles"><h2>Trailers Still Onboard</h2><p class="sheet-sub">There are <strong id="start-shift-bay-count"></strong> trailer(s) currently active. What should happen to them?</p></div><button class="modal-close-btn" onclick="closeModal('start-shift-bays-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmStartShift(true)">Add to New Shift</button><button class="btn-primary btn-danger" onclick="confirmStartShift(false)">Remove All &amp; Start Fresh</button>
+    </div>
 </div></div>
-<div class="modal-overlay z-high" id="unloader-required-modal"><div class="modal-sheet"><h2 style="margin:0 0 10px;font-size:24px;text-align:center;">Assign Unloader</h2><p style="text-align:center;color:var(--text-sub);margin-bottom:25px;">Who completed this door?</p><select id="req-unloader-select" class="form-input" onchange="checkReqCustom(this)"></select><input type="text" id="req-custom-unloader" class="form-input" style="display:none;margin-top:10px;" placeholder="Enter Name" autocapitalize="words"><button class="btn-primary" onclick="saveRequiredUnloader()">Confirm & Finish</button><button class="btn-cancel" onclick="closeModal('unloader-required-modal')">Cancel</button></div></div>
-<div class="modal-overlay" id="move-menu-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Move / Mark Incomplete</h2><p style="text-align:center;color:var(--text-sub);margin-bottom:20px;">Select destination or mark as incomplete.</p><select id="move-dest-select" class="form-input"><option value="Small Sort">Small Sort</option><option value="Bulk Directs">Bulk Directs</option><option value="Incomplete">Incomplete (no unload)</option></select><button class="btn-primary" onclick="confirmMoveDoor()">Confirm</button><button class="btn-cancel" onclick="closeModal('move-menu-modal')">Cancel</button></div></div>
-<div class="modal-overlay" id="edit-active-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Edit Active Bay</h2><input type="hidden" id="edit-active-original-door"><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Bay Number</label><select id="edit-active-door-select" class="form-input"></select></div><div class="type-selector"><div class="type-opt selected" id="active-opt-wally" onclick="setEditActiveType('Wally')">Wally</div><div class="type-opt" id="active-opt-cpu" onclick="setEditActiveType('CPU')">CPU</div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;" id="edit-id-label">Wally Number</label><input type="text" id="edit-active-id" class="form-input" oninput="this.value=this.value.toUpperCase()"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Account # (CPU only)</label><input type="text" id="edit-active-account" class="form-input" oninput="this.value=this.value.toUpperCase()"></div><div id="edit-active-options-container" style="display:none;margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:8px;display:block;">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="edit-active-chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="edit-active-chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="edit-active-chk-gv" value="GV"><span>GV</span></label></div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Unloader</label><select id="edit-active-unloader" class="form-input" onchange="checkActiveCustomUnloader(this)"></select><input type="text" id="edit-active-custom-unloader" class="form-input" style="display:none;margin-top:10px;" placeholder="Enter Name" autocapitalize="words"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px;"><div><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Trailer Arrival Time</label><input type="time" id="edit-active-arrival-time" class="form-input"></div><div><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Labor Start Time</label><div style="display:flex;gap:6px;align-items:center;"><input type="time" id="edit-active-labor-time" class="form-input" style="margin-bottom:0;flex:1;"><button type="button" onclick="setLaborTimeNow()" style="padding:9px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--text-main);color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;letter-spacing:0.2px;">Now</button></div></div></div><div style="font-size:12px;color:var(--text-muted);margin-bottom:15px;padding:10px 14px;background:var(--border-light);border-radius:10px;line-height:1.5;">Dwell time (gap between arrival and labor start) is tracked automatically.</div><button class="btn-primary" onclick="saveActiveEdit()">Save Changes</button><button class="btn-cancel" onclick="closeModal('edit-active-modal')">Discard</button></div></div>
-<div class="modal-overlay z-high" id="pph-volume-modal"><div class="modal-sheet" style="max-height:calc(100dvh - var(--safe-top) - 24px);overflow-y:auto;">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Update Volume</h2><button class="modal-close-btn" onclick="closeModal('pph-volume-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <p style="text-align:center;color:var(--text-sub);margin:0 0 16px;font-size:14px;line-height:1.45;">Running total of packages processed so far this shift.</p>
-    <div class="modal-field-group">
-        <label class="modal-field-label">Packages so far</label>
-        <input type="number" id="pph-volume-input" class="form-input" placeholder="e.g. 4200" inputmode="numeric" min="0">
+
+<div class="modal-overlay z-high" id="unloader-required-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-user"></i></div><div class="sheet-titles"><h2>Assign Unloader</h2><p class="sheet-sub">Who completed this door?</p></div><button class="modal-close-btn" onclick="closeModal('unloader-required-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="req-unloader-select" class="form-input" onchange="checkReqCustom(this)"></select><input type="text" id="req-custom-unloader" class="form-input" placeholder="Enter Name" autocapitalize="words" style="display:none;margin-top:10px;"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="saveRequiredUnloader()">Confirm &amp; Finish</button>
     </div>
-    <div id="pph-volume-preview" style="background:var(--border-light);border-radius:var(--radius-md);padding:14px;text-align:center;margin-bottom:18px;">
-        <div style="font-size:12px;color:var(--text-sub);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">This will read</div>
-        <div id="pph-volume-preview-val" style="font-size:28px;font-weight:900;color:var(--text-main);letter-spacing:-1px;margin-top:4px;">&mdash; PPH</div>
-        <div id="pph-volume-preview-sub" style="font-size:12px;color:var(--text-muted);font-weight:600;margin-top:3px;">over 0.00 unload hrs</div>
+</div></div>
+
+<div class="modal-overlay" id="move-menu-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-arrows-left-right"></i></div><div class="sheet-titles"><h2>Move / Mark Incomplete</h2></div><button class="modal-close-btn" onclick="closeModal('move-menu-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Destination</label><select id="move-dest-select" class="form-input"><option value="Small Sort">Small Sort</option><option value="Bulk Directs">Bulk Directs</option><option value="Incomplete">Incomplete (no unload)</option></select></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmMoveDoor()">Confirm</button>
     </div>
-    <button class="btn-primary" onclick="confirmVolume()">Save Count</button>
-    <div class="note-editor-section-label" id="pph-history-label" style="display:none;">History</div>
+</div></div>
+
+<div class="modal-overlay" id="edit-active-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-pencil-simple"></i></div><div class="sheet-titles"><h2>Edit Trailer</h2><p class="sheet-sub">Dwell time is worked out from these times.</p></div><button class="modal-close-btn" onclick="closeModal('edit-active-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <input type="hidden" id="edit-active-original-door">
+    <div class="type-selector"><div class="type-opt selected" id="active-opt-wally" onclick="setEditActiveType('Wally')">Wally</div><div class="type-opt" id="active-opt-cpu" onclick="setEditActiveType('CPU')">CPU</div></div>
+    <div class="modal-field-group"><label class="modal-field-label" id="edit-id-label">Wally Number</label><input type="text" id="edit-active-id" class="form-input input-big" oninput="this.value=this.value.toUpperCase()"></div>
+    <div id="edit-active-account-row"><div class="modal-field-group"><label class="modal-field-label">Account Number</label><input type="text" id="edit-active-account" class="form-input" oninput="this.value=this.value.toUpperCase()"></div>
+    </div>
+    <div class="modal-field-group" id="edit-active-options-container" style="display:none;"><label class="modal-field-label">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="edit-active-chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="edit-active-chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="edit-active-chk-gv" value="GV"><span>GV</span></label></div></div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="edit-active-unloader" class="form-input" onchange="checkActiveCustomUnloader(this)"></select><input type="text" id="edit-active-custom-unloader" class="form-input" placeholder="Enter Name" autocapitalize="words" style="display:none;margin-top:10px;"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Door</label><select id="edit-active-door-select" class="form-input"></select></div>
+    </div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Arrived</label><input type="time" id="edit-active-arrival-time" class="form-input"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Labor Start <button type="button" class="label-btn" onclick="setLaborTimeNow()">Now</button></label><input type="time" id="edit-active-labor-time" class="form-input"></div>
+    </div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="saveActiveEdit()">Save Changes</button>
+    </div>
+</div></div>
+
+<div class="modal-overlay z-high" id="pph-volume-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-package"></i></div><div class="sheet-titles"><h2>Update Volume</h2><p class="sheet-sub">Running total of packages processed so far this shift.</p></div><button class="modal-close-btn" onclick="closeModal('pph-volume-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Packages so far</label><input type="number" id="pph-volume-input" class="form-input input-big" placeholder="e.g. 4200" inputmode="numeric" min="0"></div>
+    <div id="pph-volume-preview"><div class="sheet-card sheet-figure"><div class="fig-label">This will read</div><div class="fig-val" id="pph-volume-preview-val">&mdash; PPH</div><div class="fig-sub" id="pph-volume-preview-sub">over 0.00 unload hrs</div></div>
+    </div>
+    <div class="modal-field-label sheet-label" id="pph-history-label" style="display:none;">History</div>
     <div id="pph-history-list"></div>
-    <button class="btn-cancel" onclick="closeModal('pph-volume-modal')">Cancel</button>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmVolume()">Save Count</button>
+    </div>
 </div></div>
+
 <div class="modal-overlay z-high" id="shift-menu-modal"><div class="modal-sheet">
-    <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Shift Options</h2><button class="modal-close-btn" onclick="closeModal('shift-menu-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <p id="shift-menu-sub" style="text-align:center;color:var(--text-sub);margin:0 0 22px;font-size:14px;">0.00 unload hours so far.</p>
-    <div class="settings-row shift-menu-cpu" id="shift-menu-cpu" role="switch" aria-checked="false" aria-label="CPU Only Mode" tabindex="0" onclick="toggleSwitch('cpu-only')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="settings-label">CPU Only Mode</span><span class="toggle-switch" id="shift-menu-cpu-switch"></span></div>
-    <div id="shift-menu-idle">
-        <button class="btn-primary" id="shift-menu-start" onclick="shiftMenuStart()"><i class="ph ph-play-circle" style="margin-right:8px;"></i>Start Shift</button>
-    </div>
-    <div id="shift-menu-live">
-        <button class="btn-primary" onclick="shiftMenuVolume()"><i class="ph ph-package" style="margin-right:8px;"></i>Update Volume</button>
-        <button class="btn-primary btn-history" style="margin-top:10px;" onclick="shiftMenuBreakdown()"><i class="ph ph-chart-bar" style="margin-right:8px;"></i>View Breakdown</button>
-        <button class="btn-primary btn-danger" onclick="shiftMenuEnd()" style="margin-top:10px;">End Shift</button>
-    </div>
-    <button class="btn-cancel" onclick="closeModal('shift-menu-modal')">Cancel</button>
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-sliders-horizontal"></i></div><div class="sheet-titles"><h2>Shift Options</h2><p class="sheet-sub" id="shift-menu-sub">0.00 unload hours so far.</p></div><button class="modal-close-btn" onclick="closeModal('shift-menu-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card"><div class="switch-row" id="shift-menu-cpu" role="switch" aria-checked="false" aria-label="CPU Only Mode" tabindex="0" onclick="toggleSwitch('cpu-only')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="opt-text"><b>CPU Only Mode</b><small>Onboarding goes straight to CPU</small></span><span class="toggle-switch" id="shift-menu-cpu-switch"></span></div></div>
+    <div id="shift-menu-idle" class="sheet-actions"><button class="btn-primary" id="shift-menu-start" onclick="shiftMenuStart()"><i class="ph ph-play-circle"></i>Start Shift</button></div>
+    <div id="shift-menu-live" class="sheet-actions"><button class="btn-primary" onclick="shiftMenuVolume()"><i class="ph ph-package"></i>Update Volume</button><button class="btn-primary btn-secondary" onclick="shiftMenuBreakdown()"><i class="ph ph-chart-bar"></i>View Breakdown</button><button class="btn-primary btn-danger" onclick="shiftMenuEnd()"><i class="ph ph-stop-circle"></i>End Shift</button></div>
 </div></div>
+
 <div class="modal-overlay z-high" id="end-shift-modal"><div class="modal-sheet">
-    <h2 style="margin:0 0 6px;font-size:24px;font-weight:900;">End Shift</h2>
-    <p style="color:var(--text-muted);font-size:14px;margin:0 0 20px;line-height:1.4;">Review what will happen before confirming.</p>
-    <div id="end-shift-summary" style="background:var(--border-light);border-radius:16px;padding:16px 18px;margin-bottom:20px;display:flex;flex-direction:column;gap:10px;"></div>
-    <div style="background:var(--accent-red-bg);border:1px solid rgba(220,38,38,0.25);border-radius:14px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:var(--accent-red);font-weight:600;line-height:1.4;">
-        <i class="ph ph-warning" style="font-size:16px;vertical-align:middle;margin-right:5px;"></i>All remaining active bays will be marked <strong>incomplete</strong> and synced to Sheets.
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-stop-circle"></i></div><div class="sheet-titles"><h2>End Shift</h2><p class="sheet-sub">Review what will happen before confirming.</p></div><button class="modal-close-btn" onclick="closeModal('end-shift-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="end-shift-summary" class="sheet-card"></div>
+    <div class="modal-warning-box"><i class="ph ph-warning"></i><span>With End &amp; Close Bays, all remaining active bays are marked <strong>incomplete</strong> and synced to Sheets.</span></div>
+    <div class="sheet-card"><label class="switch-row"><span class="opt-text"><b>Share total wallies to team</b></span><input type="checkbox" class="switch" id="chk-share-total"></label></div>
+    <div class="sheet-actions">
+        <button class="btn-primary btn-danger" onclick="confirmEndShift(false)">End &amp; Close Bays</button><button class="btn-primary btn-secondary" onclick="confirmEndShift(true)">End &amp; Keep Bays Open</button>
     </div>
-    <label style="display:flex;align-items:center;gap:10px;padding:10px 0 16px;cursor:pointer;"><input type="checkbox" id="chk-share-total" style="width:20px;height:20px;accent-color:var(--text-main);cursor:pointer;flex-shrink:0;"><span style="font-size:15px;font-weight:700;color:var(--text-main);">Share total wallies to team</span></label>
-    <button class="btn-primary btn-danger" onclick="confirmEndShift(false)" style="margin-bottom:10px;">End &amp; Close Bays</button>
-    <button class="btn-primary" onclick="confirmEndShift(true)" style="background:var(--bg);color:var(--text-main);margin-bottom:10px;">End &amp; Keep Bays Open</button>
-    <button class="btn-cancel" onclick="closeModal('end-shift-modal')">Cancel</button>
 </div></div>
-<div class="modal-overlay z-high" id="edit-log-modal"><div class="modal-sheet"><h2 style="margin:0 0 20px;font-size:24px;text-align:center;">Edit Log Entry</h2><input type="hidden" id="edit-log-index"><div class="type-selector"><div class="type-opt selected" id="edit-opt-wally" onclick="setEditType('Wally')">Wally</div><div class="type-opt" id="edit-opt-cpu" onclick="setEditType('CPU')">CPU</div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">ID / Trailer #</label><input type="text" id="edit-input-id" class="form-input" oninput="this.value=this.value.toUpperCase()"></div><div id="edit-log-options-container" style="display:none;margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:8px;display:block;">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="edit-log-chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="edit-log-chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="edit-log-chk-gv" value="GV"><span>GV</span></label></div></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Unloader</label><select id="edit-select-unloader" class="form-input"></select></div><div class="log-times"><div><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;" for="edit-log-arrival">Arrived</label><input type="time" id="edit-log-arrival" class="form-input" oninput="previewLogTimes()"></div><div><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;" for="edit-log-labor">Labor Start</label><input type="time" id="edit-log-labor" class="form-input" oninput="previewLogTimes()"></div><div><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;" for="edit-log-finish">Finished</label><input type="time" id="edit-log-finish" class="form-input" oninput="logFinishChanged()"></div></div><div id="edit-log-times-preview" class="log-times-preview" aria-live="polite"></div><div style="margin-bottom:15px;"><label style="font-size:12px;color:var(--text-sub);font-weight:600;margin-left:4px;margin-bottom:4px;display:block;">Completion Hour</label><select id="edit-completion-hour" class="form-input"><option value="1">1st Hour</option><option value="2">2nd Hour</option><option value="3">3rd Hour</option><option value="4">4th Hour</option><option value="5">5th Hour</option><option value="6">6th Hour</option><option value="7">7th Hour</option><option value="8">8th Hour</option><option value="9">9th Hour</option><option value="10">10th Hour</option><option value="11">11th Hour</option><option value="12">12th Hour</option></select></div><button class="btn-primary" onclick="confirmLogEdit()">Save Changes</button><button class="btn-cancel" onclick="closeModal('edit-log-modal')">Discard</button></div></div>
+
+<div class="modal-overlay z-high" id="edit-log-modal"><div class="modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-pencil-simple"></i></div><div class="sheet-titles"><h2>Edit Log Entry</h2></div><button class="modal-close-btn" onclick="closeModal('edit-log-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <input type="hidden" id="edit-log-index">
+    <div class="type-selector"><div class="type-opt selected" id="edit-opt-wally" onclick="setEditType('Wally')">Wally</div><div class="type-opt" id="edit-opt-cpu" onclick="setEditType('CPU')">CPU</div></div>
+    <div class="modal-field-group"><label class="modal-field-label">ID / Trailer #</label><input type="text" id="edit-input-id" class="form-input input-big" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="modal-field-group" id="edit-log-options-container" style="display:none;"><label class="modal-field-label">Options</label><div class="options-grid"><label class="option-toggle"><input type="checkbox" id="edit-log-chk-hott" value="HOTT"><span>HOTT</span></label><label class="option-toggle"><input type="checkbox" id="edit-log-chk-recycle" value="RECYCLE"><span>RECYCLE</span></label><label class="option-toggle"><input type="checkbox" id="edit-log-chk-gv" value="GV"><span>GV</span></label></div></div>
+    <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="edit-select-unloader" class="form-input"></select></div>
+    <div class="modal-field-group"><label class="modal-field-label">Completion Hour</label><select id="edit-completion-hour" class="form-input"><option value="1">1st Hour</option><option value="2">2nd Hour</option><option value="3">3rd Hour</option><option value="4">4th Hour</option><option value="5">5th Hour</option><option value="6">6th Hour</option><option value="7">7th Hour</option><option value="8">8th Hour</option><option value="9">9th Hour</option><option value="10">10th Hour</option><option value="11">11th Hour</option><option value="12">12th Hour</option></select></div>
+    </div>
+    <div class="log-times"><div><div class="modal-field-group"><label class="modal-field-label" for="edit-log-arrival">Arrived</label><input type="time" id="edit-log-arrival" class="form-input" oninput="previewLogTimes()"></div></div><div><div class="modal-field-group"><label class="modal-field-label" for="edit-log-labor">Labor Start</label><input type="time" id="edit-log-labor" class="form-input" oninput="previewLogTimes()"></div></div><div><div class="modal-field-group"><label class="modal-field-label" for="edit-log-finish">Finished</label><input type="time" id="edit-log-finish" class="form-input" oninput="logFinishChanged()"></div></div></div>
+    <div id="edit-log-times-preview" class="log-times-preview" aria-live="polite"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="confirmLogEdit()">Save Changes</button>
+    </div>
+</div></div>
 <script defer src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
@@ -516,84 +616,47 @@
 <script src="js/cpu-data.js"></script>
 <script src="js/logstats.js"></script>
 <script src="js/doors.js"></script>
+<script src="js/door-options.js"></script>
 <script src="js/boot.js"></script>
 <script src="js/hours.js"></script>
 
-<!-- ── HOURS TOOL MODALS ──────────────────────── -->
+<!-- Hours tool windows: same parts, opened with htOpenModal() -->
+<div class="h-modal-overlay" id="ht-breakdown-modal" onclick="htOverlayClick(event,'ht-breakdown-modal')"><div class="h-modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-chart-bar"></i></div><div class="sheet-titles"><h2 class="h-modal-title" id="ht-breakdown-title">Hours Breakdown</h2></div><button class="modal-close-btn" onclick="htCloseModal('ht-breakdown-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div id="ht-breakdown-body"></div>
+</div></div>
 
-<!-- KPI Breakdown Modal -->
-<div class="h-modal-overlay" id="ht-breakdown-modal" onclick="htOverlayClick(event,'ht-breakdown-modal')">
-  <div class="h-modal-sheet">
-    <div class="h-modal-handle"></div>
-    <div class="h-modal-title" id="ht-breakdown-title">Hours Breakdown</div>
-    <div id="ht-breakdown-body" style="margin-bottom:16px;display:flex;flex-direction:column;gap:8px;"></div>
-    <div class="h-modal-row">
-      <button class="h-modal-cancel" onclick="htCloseModal('ht-breakdown-modal')">Close</button>
+<div class="h-modal-overlay" id="ht-add-modal" onclick="htOverlayClick(event,'ht-add-modal')"><div class="h-modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-user-plus"></i></div><div class="sheet-titles"><h2 class="h-modal-title">Add Employee</h2></div><button class="modal-close-btn" onclick="htCloseModal('ht-add-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Name</label><input type="text" id="ht-new-name" class="form-input" placeholder="Full name..." autocomplete="off" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')htAddEmployee()"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="htAddEmployee()">Add</button>
     </div>
-  </div>
-</div>
+</div></div>
 
-<!-- Add Employee -->
-<div class="h-modal-overlay" id="ht-add-modal" onclick="htOverlayClick(event,'ht-add-modal')">
-  <div class="h-modal-sheet">
-    <div class="h-modal-handle"></div>
-    <div class="h-modal-title">Add Employee</div>
-    <input class="h-modal-input" id="ht-new-name" placeholder="Full name..."
-           autocomplete="off" autocorrect="off" spellcheck="false"
-           onkeydown="if(event.key==='Enter')htAddEmployee()">
-    <div class="h-modal-row">
-      <button class="h-modal-cancel" onclick="htCloseModal('ht-add-modal')">Cancel</button>
-      <button class="h-modal-confirm" onclick="htAddEmployee()">Add</button>
+<div class="h-modal-overlay" id="ht-time-modal" onclick="htOverlayClick(event,'ht-time-modal')"><div class="h-modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-clock"></i></div><div class="sheet-titles"><h2 class="h-modal-title" id="ht-time-modal-title">Custom Start Time</h2><p class="sheet-sub">Works before or after starting. If already active, hours update immediately.</p></div><button class="modal-close-btn" onclick="htCloseModal('ht-time-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="modal-field-group"><label class="modal-field-label">Start Time</label><input type="time" id="ht-custom-time" class="form-input input-big"></div>
+    <div class="sheet-actions">
+        <button class="btn-primary" onclick="htApplyCustomTime()">Set Time</button>
     </div>
-  </div>
-</div>
+</div></div>
 
-<!-- Custom Start Time -->
-<div class="h-modal-overlay" id="ht-time-modal" onclick="htOverlayClick(event,'ht-time-modal')">
-  <div class="h-modal-sheet">
-    <div class="h-modal-handle"></div>
-    <div class="h-modal-title" id="ht-time-modal-title">Custom Start Time</div>
-    <input type="time" class="h-modal-input" id="ht-custom-time"
-           style="font-size:28px;font-weight:900;">
-    <p class="h-modal-note">Sets this employee's clock-in time. Works before or after starting &mdash; if already active, hours update immediately.</p>
-    <div class="h-modal-row">
-      <button class="h-modal-cancel" onclick="htCloseModal('ht-time-modal')">Cancel</button>
-      <button class="h-modal-confirm" onclick="htApplyCustomTime()">Set Time</button>
-    </div>
-  </div>
-</div>
+<div class="h-modal-overlay" id="ht-opts-modal" onclick="htOverlayClick(event,'ht-opts-modal')"><div class="h-modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-sliders-horizontal"></i></div><div class="sheet-titles"><h2 class="h-modal-title" id="ht-opts-title">Options</h2><p class="sheet-sub" id="ht-opts-sub"></p></div><button class="modal-close-btn" onclick="htCloseModal('ht-opts-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card" id="ht-opts-list"></div>
+</div></div>
 
-<!-- Employee options (the row's more button) -->
-<div class="h-modal-overlay" id="ht-opts-modal" onclick="htOverlayClick(event,'ht-opts-modal')">
-  <div class="h-modal-sheet">
-    <div class="h-modal-handle"></div>
-    <div class="h-modal-title" id="ht-opts-title">Options</div>
-    <p class="h-modal-note" id="ht-opts-sub"></p>
-    <div class="ht-role-options" id="ht-opts-list"></div>
-    <div class="h-modal-row">
-      <button class="h-modal-cancel" onclick="htCloseModal('ht-opts-modal')">Close</button>
-    </div>
-  </div>
-</div>
-
-<!-- Manual Role Assign -->
-<div class="h-modal-overlay" id="ht-role-modal" onclick="htOverlayClick(event,'ht-role-modal')">
-  <div class="h-modal-sheet">
-    <div class="h-modal-handle"></div>
-    <div class="h-modal-title" id="ht-role-modal-title">Assign Role</div>
-    <p class="h-modal-note">Override auto-assignment. <strong>Auto</strong> re-enables rank-based logic.</p>
-    <div class="ht-role-options" id="ht-role-options"></div>
-    <div class="h-modal-row">
-      <button class="h-modal-cancel" onclick="htCloseModal('ht-role-modal')">Cancel</button>
-    </div>
-  </div>
-</div>
+<div class="h-modal-overlay" id="ht-role-modal" onclick="htOverlayClick(event,'ht-role-modal')"><div class="h-modal-sheet">
+    <div class="sheet-head"><div class="sheet-icon"><i class="ph ph-user"></i></div><div class="sheet-titles"><h2 class="h-modal-title" id="ht-role-modal-title">Assign Role</h2><p class="sheet-sub">Override auto-assignment. Auto turns rank-based roles back on.</p></div><button class="modal-close-btn" onclick="htCloseModal('ht-role-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-card" id="ht-role-options"></div>
+</div></div>
 
 <!-- Labor Threshold Alert -->
 <!-- Over-DOP Toast -->
 <div class="ht-toast" id="ht-toast">
   <div class="ht-toast-top">
-    <div style="font-size:20px;flex-shrink:0;">🚨</div>
+    <i class="ph ph-warning"></i>
     <div class="ht-toast-body">
       <div class="ht-toast-title">Exceeding DOP Staffing</div>
       <div class="ht-toast-msg" id="ht-toast-msg">You have more active staff than DOP requires.</div>

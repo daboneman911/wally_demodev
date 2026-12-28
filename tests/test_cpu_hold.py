@@ -52,7 +52,7 @@ with sync_playwright() as p:
     if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=f'{SHOTS}/menu_idle.png')
     pg.click('#shift-menu-cpu'); check('sheet switch: off, sheet stays', OFF, ['shift-menu-modal'])
     pg.click('#shift-menu-cpu'); check('sheet switch: on', ON, ['shift-menu-modal'])
-    pg.click('#shift-menu-modal .btn-cancel')
+    pg.click('#shift-menu-modal .modal-close-btn')
 
     press('#btn-shift-action', 900, slide=120)
     check('slide off: unchanged', ON, [])
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{doors[9].status='active';doors[9].type='CPU';doors[9].id='X1';doors[9].start=Date.now();}")
     press('#btn-shift-action', 50); pg.click('#shift-menu-start')
     check('trailer onboard: asked', ON, ['start-shift-bays-modal'])
-    pg.click('#start-shift-bays-modal .btn-cancel')
+    pg.click('#start-shift-bays-modal .modal-close-btn')
     pg.evaluate("()=>{doors[9].status='empty';}")
     press('#btn-shift-action', 50); pg.click('#shift-menu-start'); pg.wait_for_timeout(300)
     check('Start Shift: started', ON, [])

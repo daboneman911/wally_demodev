@@ -4,7 +4,7 @@
     function openMethods(){byId('methods-modal').style.display='flex'}
     // Expected packages-per-hour the calculator measures against.
     const PPH_TARGET=500;
-    function openPPHCalculator(){const tl=byId('pph-target-lbl');if(tl)tl.textContent=PPH_TARGET;byId('pph-volume').value='';byId('pph-hours').value='';byId('pph-result').innerText='0';byId('pph-diff').innerText='0.00 hrs';byId('pph-diff').style.background='var(--border)';byId('pph-diff').style.color='var(--text-main)';byId('pph-modal').style.display='flex'}
+    function openPPHCalculator(){const tl=byId('pph-target-lbl');if(tl)tl.textContent=PPH_TARGET;byId('pph-volume').value='';byId('pph-hours').value='';byId('pph-result').innerText='0';byId('pph-diff').innerText='0.00 hrs';byId('pph-diff').className='pph-diff';byId('pph-modal').style.display='flex'}
     function calculatePPH(){
         const vol=parseFloat(byId('pph-volume').value),hrs=parseFloat(byId('pph-hours').value),
               resEl=byId('pph-result'),diffEl=byId('pph-diff');

@@ -94,7 +94,7 @@
         const btn=byId('checklist-share-btn');
         if(btn){
             btn.disabled=!complete;
-            btn.style.opacity=complete?'1':'0.45';
+            btn.style.opacity=complete?'':'0.45';
             btn.textContent=complete?(checklistState.shared?'Share Again':'Share Report'):'Share Report \u00b7 '+done+'/'+total;
         }
     }

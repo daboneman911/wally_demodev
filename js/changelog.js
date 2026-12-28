@@ -2,6 +2,27 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.41:
+- New: a cleaner door screen. It shows Wally or CPU, the number, account,
+  unloader and start time, with Start Unload and Stage right below.
+- New: every door has an options button at the top right. Open doors:
+  Notes, Door history and Mark unavailable. Doors in use: Notes, Edit
+  trailer, Move or mark incomplete, and Door history.
+- Notes on file, and any you pick, still show on the main door screen as a
+  slim yellow line. Tap it to open the notes.
+- New: Door history shows tonight's trailers for that door without leaving
+  the screen.
+- Fix: the door filter on the Logs tab. The door you tapped was never
+  highlighted, so it looked stuck. Door buttons now sit right above the
+  list: tap one to see that door, tap again for all.
+- New: the filter window has Wally / CPU, and its button shows how many
+  logs match before you apply it.
+- Fix: opening a door's logs no longer keeps an old filter that hid some.
+- New look: every window has the same layout, buttons, switches and colors.
+  Black is the main button, white is another choice, red ends or deletes.
+  Close is always the X at the top right.
+- Fix: the replacement choices when finishing a CPU can be switched off.
+
 v7.40:
 - New: tap the Start Shift button to open its options, the same way tapping
   a door does: Start Shift and a CPU Only Mode switch.
