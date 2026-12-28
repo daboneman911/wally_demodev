@@ -57,7 +57,7 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_door_options` | The options button on open, active and CPU doors: notes, history, unavailable, edit, move |
 | `test_log_filter` | Door buttons and the filter window: highlight follows the tap, counts, clean start from a door |
 | `test_uniform_windows` | Every window has the same header, close button, cards and buttons, and fits 375px |
-| `test_door_grid` | Dashboard cards: state by color and words, centered header, taps, settings sections |
+| `test_door_grid` | Dashboard cards: door colors, state on the ring and in words, centered header, taps, settings sections |
 | `test_sheet_search` | Spreadsheet search in Logs, and the lookup in Code.gs run in Node: passcode, lockout, read-only, old script writes nothing |
 | `test_grace` | Grace window anchored to the shift-start minute, not `:00` |
 | `test_shift_meter` | Start pill transforms into the live hours/PPH meter |

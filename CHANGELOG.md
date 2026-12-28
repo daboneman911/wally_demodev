@@ -1,5 +1,9 @@
 # Changelog
 
+### [8.1] - 2026-12-28
+
+Door-number colors restored. `door-N` classes set `--d`, used by the card header, type chip and window tile. The `st-*` classes keep the state color for ring, tag, tint and border. An unavailable door is gray throughout.
+
 ### [8.0] - 2026-12-28
 
 **New design.** Palette, radii and shadows are in `:root`; gradients and glass are gone. `js/door-grid.js` (new) replaces the two bay grids and `js/night-view.js`. `doorView()` gives each door a state, and the `st-*` classes color both the dashboard card and the door tile in windows. Color follows state, not door number. `config.view` is removed; a stored value is ignored.
