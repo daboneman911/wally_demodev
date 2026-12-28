@@ -1,6 +1,7 @@
-"""Press and hold the Start button, or the live hours meter, to switch CPU Only Mode.
+"""Tap the Start button, or the live hours meter, for options including CPU Only Mode;
+press and hold to switch the mode directly.
 
-A tap still opens its usual sheet, a hold never does, and sliding away or a
+A tap opens the sheet, a hold never does, and sliding away or a
 cancelled touch (scroll) does nothing.
 """
 import os
@@ -18,7 +19,7 @@ OFF = {'on': False, 'sw': False, 'saved': False, 'tag': False}
 with sync_playwright() as p:
     b, pg, errs = boot(p)
     ok = True
-    asked = []   # Start Shift asks with a browser confirm()
+    asked = []   # the sheet carries the warning, so no browser confirm()
     pg.on('dialog', lambda d: (asked.append(d.message), d.dismiss()))
 
     def check(name, state, modals):
@@ -44,9 +45,14 @@ with sync_playwright() as p:
     if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=f'{SHOTS}/idle.png')
 
     press('#btn-shift-action', 50)   # straight after a hold, a tap still works
-    good = len(asked) == 1 and asked[0].startswith('Start a new shift?')
-    ok &= good; print(f'tap Start still asks to start: {good}  {asked}')
-    asked.clear()
+    check('tap Start: options', ON, ['shift-menu-modal'])
+    BTNS = "()=>[...document.querySelectorAll('#shift-menu-modal .btn-primary')].filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())"
+    btns = pg.evaluate(BTNS); good = btns == ['Start Shift'] and 'clears all logs' in pg.inner_text('#shift-menu-sub')
+    ok &= good; print(f'idle options: {good}  {btns}')
+    if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=f'{SHOTS}/menu_idle.png')
+    pg.click('#shift-menu-cpu'); check('sheet switch: off, sheet stays', OFF, ['shift-menu-modal'])
+    pg.click('#shift-menu-cpu'); check('sheet switch: on', ON, ['shift-menu-modal'])
+    pg.click('#shift-menu-modal .btn-cancel')
 
     press('#btn-shift-action', 900, slide=120)
     check('slide off: unchanged', ON, [])
@@ -63,12 +69,23 @@ with sync_playwright() as p:
     pg.wait_for_function("()=>byId('switch-cpu-only').classList.contains('checked')", timeout=3000)
     check('after reload: still on', ON, [])
 
-    pg.evaluate("()=>{confirmStartShift(false);}"); pg.wait_for_timeout(300)
+    # a trailer onboard is still asked about; none starts straight away
+    pg.evaluate("()=>{doors[9].status='active';doors[9].type='CPU';doors[9].id='X1';doors[9].start=Date.now();}")
+    press('#btn-shift-action', 50); pg.click('#shift-menu-start')
+    check('trailer onboard: asked', ON, ['start-shift-bays-modal'])
+    pg.click('#start-shift-bays-modal .btn-cancel')
+    pg.evaluate("()=>{doors[9].status='empty';}")
+    press('#btn-shift-action', 50); pg.click('#shift-menu-start'); pg.wait_for_timeout(300)
+    check('Start Shift: started', ON, [])
+    live = pg.evaluate("()=>shiftState"); ok &= live == 'live'; print('state:', live)
     if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=f'{SHOTS}/live.png')
     press('#nameplate-hours', 900)
     check('hold meter: off', OFF, [])
     press('#nameplate-hours', 50)
     check('tap meter: menu', OFF, ['shift-menu-modal'])
+    btns = pg.evaluate(BTNS); good = btns == ['Update Volume', 'View Breakdown', 'End Shift']
+    ok &= good; print(f'live options: {good}  {btns}')
+    if SHOTS: pg.wait_for_timeout(300); pg.screenshot(path=f'{SHOTS}/menu_live.png')
     pg.evaluate("()=>closeModal('shift-menu-modal')")
 
     pg.evaluate("()=>toggleSwitch('cpu-only')")

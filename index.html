@@ -51,7 +51,7 @@
                 <div class="nameplate-obs" id="nameplate-obs" role="button" tabindex="0" title="Today's observation — tap to open" onclick="openObservation()" onkeydown="if(event.key==='Enter'||event.key===' ')this.click()"></div>
             </div>
             <div class="nameplate-actions" id="nameplate-actions">
-                <button class="btn-shift start" id="btn-shift-action" onclick="handleShiftAction()">
+                <button class="btn-shift start" id="btn-shift-action" onclick="openShiftMenu()">
                     <i class="ph ph-play-circle" id="btn-shift-icon"></i>
                     <span id="btn-shift-label">Start Shift</span>
                     <span class="cpu-only-tag" aria-hidden="true">CPU</span>
@@ -145,7 +145,7 @@
                     <div class="settings-note" id="grace-window-note" style="border-top:1px solid var(--bg);padding-top:14px;">When enabled, Wallies completed in the first 10 minutes after each hour boundary can be counted toward the previous hour.</div>
                 </div>
                 <div class="settings-group"><div class="settings-row"><span class="settings-label">CPU Only Mode</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="CPU Only Mode" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('cpu-only')" id="switch-cpu-only" onclick="toggleSwitch('cpu-only')"></div></div></div>
-                <div class="settings-note" style="padding-top:4px;">When on, onboarding a door goes straight to CPU and hides the Wally option. Everything else works the same. You can also press and hold the Start Shift button, or the hours meter during a shift, to switch it.</div>
+                <div class="settings-note" style="padding-top:4px;">When on, onboarding a door goes straight to CPU and hides the Wally option. Everything else works the same. You can also switch it by tapping the Start Shift button, or the hours meter during a shift. Press and hold is a shortcut.</div>
                 <div class="settings-group"><div class="settings-row"><span class="settings-label">Auto Start &amp; End Shift</span><div class="toggle-switch" role="switch" aria-checked="false" aria-label="Auto Start and End Shift" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleSwitch('auto-shift')" id="switch-auto-shift" onclick="toggleSwitch('auto-shift')"></div></div></div>
                 <div class="settings-note" style="padding-top:4px;">Weekly start times. The dashboard picks tonight's automatically. With Auto Start &amp; End on, the shift starts at tonight's start time (bays kept) and ends at 3:00 AM (open bays closed as incomplete). If the app was closed, it catches up the next time you open it.</div>
                 <div class="settings-group" id="shift-schedule-group"></div>
@@ -474,9 +474,15 @@
 <div class="modal-overlay z-high" id="shift-menu-modal"><div class="modal-sheet">
     <div class="modal-header-row"><h2 style="margin:0;font-size:24px;text-align:center;">Shift Options</h2><button class="modal-close-btn" onclick="closeModal('shift-menu-modal')" aria-label="Close"><i class="ph ph-x"></i></button></div>
     <p id="shift-menu-sub" style="text-align:center;color:var(--text-sub);margin:0 0 22px;font-size:14px;">0.00 unload hours so far.</p>
-    <button class="btn-primary" onclick="shiftMenuVolume()"><i class="ph ph-package" style="margin-right:8px;"></i>Update Volume</button>
-    <button class="btn-primary btn-history" style="margin-top:10px;" onclick="shiftMenuBreakdown()"><i class="ph ph-chart-bar" style="margin-right:8px;"></i>View Breakdown</button>
-    <button class="btn-primary btn-danger" onclick="shiftMenuEnd()" style="margin-top:10px;">End Shift</button>
+    <div class="settings-row shift-menu-cpu" id="shift-menu-cpu" role="switch" aria-checked="false" aria-label="CPU Only Mode" tabindex="0" onclick="toggleSwitch('cpu-only')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"><span class="settings-label">CPU Only Mode</span><span class="toggle-switch" id="shift-menu-cpu-switch"></span></div>
+    <div id="shift-menu-idle">
+        <button class="btn-primary" id="shift-menu-start" onclick="shiftMenuStart()"><i class="ph ph-play-circle" style="margin-right:8px;"></i>Start Shift</button>
+    </div>
+    <div id="shift-menu-live">
+        <button class="btn-primary" onclick="shiftMenuVolume()"><i class="ph ph-package" style="margin-right:8px;"></i>Update Volume</button>
+        <button class="btn-primary btn-history" style="margin-top:10px;" onclick="shiftMenuBreakdown()"><i class="ph ph-chart-bar" style="margin-right:8px;"></i>View Breakdown</button>
+        <button class="btn-primary btn-danger" onclick="shiftMenuEnd()" style="margin-top:10px;">End Shift</button>
+    </div>
     <button class="btn-cancel" onclick="closeModal('shift-menu-modal')">Cancel</button>
 </div></div>
 <div class="modal-overlay z-high" id="end-shift-modal"><div class="modal-sheet">

@@ -2,6 +2,12 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.40:
+- New: tap the Start Shift button to open its options, the same way tapping
+  a door does: Start Shift and a CPU Only Mode switch.
+- New: the hours meter's options have the CPU Only Mode switch too.
+- Holding the button or meter still switches CPU Only Mode as a shortcut.
+
 v7.39:
 - New: press and hold the Start Shift button to turn CPU Only Mode on or
   off. During a shift, hold the hours meter instead. A normal tap works

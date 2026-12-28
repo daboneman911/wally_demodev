@@ -1,5 +1,14 @@
 # Changelog
 
+### [7.40] - 2026-12-27
+
+**Start button opens Shift Options.** `#btn-shift-action` now calls `openShiftMenu()`, the sheet the live meter already used.
+
+- `renderShiftMenu()` shows Start Shift when idle, or Volume / Breakdown / End Shift when live, with a CPU Only Mode switch in both. `updateNameplate()` re-renders it, so an automatic start or end cannot leave the wrong buttons up.
+- `shiftMenuStart()` skips the browser `confirm()` because the sheet carries the same warning; it does nothing if a shift is already live. Trailers still onboard are still asked about. Start New Shift in Settings keeps its `confirm()`.
+
+**Tests:** `test_cpu_hold` covers the sheet, both switches, and starting with and without trailers onboard.
+
 ### [7.39] - 2026-12-27
 
 **Hold to switch CPU Only Mode.** Holding `#btn-shift-action`, or the `#nameplate-hours` meter that replaces it while live, for 600 ms calls `toggleSwitch('cpu-only')`, so the Settings switch and saved preference stay in step.
