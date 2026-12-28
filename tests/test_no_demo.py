@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg.evaluate("""()=>{openArrivalModal(9);byId('input-wally-id').value='5589';
         byId('select-unloader').value=teamNames[0];byId('input-onboard-time').value='';confirmArrival(false);}""")
     pg.wait_for_timeout(200)
-    pg.evaluate("()=>{openActiveDetails(9);confirmCompleteDoor();}")
+    pg.evaluate("()=>{attributionConfig.enabled=false;openActiveDetails(9);confirmCompleteDoor();}")
     pg.wait_for_timeout(400)
     done = pg.evaluate("()=>({door:doors[9].status,log:historyLog[0]&&historyLog[0].id,status:historyLog[0]&&historyLog[0].status})")
     check('door completed', done, {'door': 'empty', 'log': '5589', 'status': 'completed'})

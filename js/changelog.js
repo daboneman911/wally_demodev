@@ -2,6 +2,16 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v7.42:
+- New: a second look for the dashboard, called Night Shift. Turn it on in
+  Settings under Dashboard View. Your current dashboard stays the default.
+- Night Shift is dark, with the title, signature and a big round Start
+  button in the middle. During a shift the button shows the hours and PPH.
+- Every door stays in its place and shows its trailer, unloader and
+  minutes. The ring fills over an hour: orange past 45 minutes, red past
+  60. An open door turns red after sitting idle for 10 minutes.
+- It is a preview. Only the dashboard is dark for now.
+
 v7.41:
 - New: a cleaner door screen. It shows Wally or CPU, the number, account,
   unloader and start time, with Start Unload and Stage right below.

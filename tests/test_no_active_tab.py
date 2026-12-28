@@ -74,7 +74,7 @@ with sync_playwright() as p:
 
     # finish both from the detail modal
     before = pg.evaluate("()=>historyLog.length")
-    pg.evaluate("()=>{openActiveDetails(9); confirmCompleteDoor();}")
+    pg.evaluate("()=>{attributionConfig.enabled=false; openActiveDetails(9); confirmCompleteDoor();}")
     pg.wait_for_timeout(300)
     pg.evaluate("()=>{openActiveDetails(10); confirmCompleteDoor();}")
     pg.wait_for_timeout(300)

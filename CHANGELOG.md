@@ -1,5 +1,16 @@
 # Changelog
 
+### [7.42] - 2026-12-28
+
+**Dashboard View setting.** `config.view` (`default` | `night`), saved in `ps9_preferences`, so it is in backups and survives a reset. `setDashboardView()` / `applyDashboardView()` toggle `body.view-night`.
+
+**Night Shift view (preview).** `js/night-view.js` (new, in `APP_FILES`) draws one grid of all doors into `#night-doors`. The nameplate, Start button, hours meter and totals are the same elements restyled in CSS, so tap, press-and-hold and CPU Only Mode are unchanged. Dark colors apply only while the dashboard tab is showing. No PPH gauge yet, by request.
+
+- The 45 / 60 minute cutoffs moved into `dwellState()`, shared by both views.
+- The grid is rewritten only when its HTML changes, so the 15 second refresh does not drop focus.
+
+**Tests:** new `test_night_view`.
+
 ### [7.41] - 2026-12-28
 
 **One window design.** All modals (both the `.modal-*` and the DOP tab's `.h-modal-*` sets) were rebuilt from the same parts: `.sheet-head`, `.sheet-card` with `.detail-row` / `.opt-row` / `.switch-row`, `.modal-field-group`, `.sheet-actions`. Inline styles in window markup are gone.
