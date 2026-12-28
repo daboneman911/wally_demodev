@@ -87,6 +87,7 @@ with sync_playwright() as p:
     print('after restore:', back)
     # obsDays is expected to grow by one: the reload re-runs obsEnsureToday() and adds
     # today's pick on top of the restored history.
+    added = pg.evaluate("()=>isWorkday(obsTodayKey())?1:0")   # nobody is picked at the weekend
     fields = [k for k in full if k != 'obsDays']
     same = all(back[k] == full[k] for k in fields)
     # same shift-day anchor as SEED: obsTodayKey() rolls back a day before noon
@@ -94,10 +95,10 @@ with sync_playwright() as p:
         if(d.getHours()<12)d.setDate(d.getDate()-1);
         d.setDate(d.getDate()-n);return dateKeyFromTs(d.getTime())};
         return !!obsState.assignments[k(1)] && !!obsState.assignments[k(2)];}""")
-    ok &= same and seeded_back and back['obsDays'] == full['obsDays'] + 1
+    ok &= same and seeded_back and back['obsDays'] == full['obsDays'] + added
     print(f'restore reproduces the device: {same}')
     print(f'   both seeded observation days came back: {seeded_back}')
-    print(f"   plus today's pick re-added on load: {back['obsDays'] == full['obsDays'] + 1}")
+    print(f"   plus today's pick re-added on load: {back['obsDays'] == full['obsDays'] + added}")
     if not same:
         print('  differs:', {k: (full[k], back[k]) for k in fields if full[k] != back[k]})
 

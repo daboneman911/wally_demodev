@@ -86,7 +86,7 @@ with sync_playwright() as p:
     pg.goto(URL)
     pg.wait_for_selector('text=Home', timeout=10000)
     pg.wait_for_timeout(600)
-    state = pg.evaluate("""()=>({bays:document.getElementById('open-bays-grid').children.length,
+    state = pg.evaluate("""()=>({bays:document.getElementById('door-grid').children.length,
         tabs:document.querySelectorAll('.tab-btn').length,
         roster:(typeof teamNames!=='undefined'&&teamNames.length)||0,
         version:typeof APP_VERSION!=='undefined'?APP_VERSION:null})""")

@@ -57,7 +57,8 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_door_options` | The options button on open, active and CPU doors: notes, history, unavailable, edit, move |
 | `test_log_filter` | Door buttons and the filter window: highlight follows the tap, counts, clean start from a door |
 | `test_uniform_windows` | Every window has the same header, close button, cards and buttons, and fits 375px |
-| `test_night_view` | Dashboard View setting: default unchanged, Night Shift centered, door states, taps, saved after reload |
+| `test_door_grid` | Dashboard cards: state by color and words, centered header, taps, settings sections |
+| `test_sheet_search` | Spreadsheet search in Logs, and the lookup in Code.gs run in Node: passcode, lockout, read-only, old script writes nothing |
 | `test_grace` | Grace window anchored to the shift-start minute, not `:00` |
 | `test_shift_meter` | Start pill transforms into the live hours/PPH meter |
 | `test_start_prompt` | Onboarding while idle offers to start the shift, once |
@@ -78,7 +79,7 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_log_export` | CSV columns line up and carry unload/dwell/idle; PDF tables match the Logs tab, tonight only, no incompletes |
 | `test_dwell` | Dwell (arrival to labor) through staged onboarding and Edit Active; 0 dwell reaches the sheet; Logs tab Dwell Time section |
 | `test_idle_alert` | Dashboard idle timers: red past 10 min while a shift runs, all doors 9-16, Avg idle label, cleared at End Shift, none on unavailable doors |
-| `test_auto_shift` | Auto start at start time (bays kept), auto end at end time (bays incomplete), no restart after manual end, catch-up after the app was closed, Settings switch, start-only schedule with fixed 03:00 end |
+| `test_auto_shift` | Auto start Monday-Friday, end at 05:00, no restart after a manual end, late reopen (Saturday, Monday) closes as of 05:00 with the right date and totals, Settings switch |
 | `test_dop_port` | DOP port (docs/dop-port/PLAN.md): 5/2-9/2 plan picker, MET at 1+2+N per plan, bad saved plan, fits 375px; final-roster migration carries hours, flags, observations, logs and trailers |
 | `test_dop_board` | DOP tap-to-toggle, options sheet, move to another line and back, lock, later start times, End Shift with a moved person, rows fit 375px |
 | `test_dop_start_time` | DOP clocks start at the scheduled shift start, never at the tap: reserved before the shift, early Start Shift, mid-shift Start, Auto Start, Friday 19:30, after midnight + reload, custom start |

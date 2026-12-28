@@ -1,7 +1,14 @@
 // ============================================================
-// WALLY DASHBOARD — APPS SCRIPT v6.19
+// WALLY DASHBOARD — APPS SCRIPT v6.20
 // ============================================================
-// CHANGES IN THIS VERSION (v6.19):
+// CHANGES IN THIS VERSION (v6.20):
+//
+// [NEW] Lookup for the app's Logs search, handleLookup(). Reads "Wally Tracker"
+//   and changes nothing. Needs a Script Property named LOOKUP_PASSCODE (Project
+//   Settings > Script Properties), at least 6 characters. Until it is set every
+//   lookup is refused. Ten wrong passcodes lock lookups for 10 minutes.
+//
+// INHERITED FROM v6.19:
 //
 // [NEW] "Idle Summary" sheet, rebuilt on every dashboard refresh by
 //   updateIdleSummary(): idle minutes per shift (gaps, total, average, longest
@@ -112,6 +119,10 @@
 // ============================================================
 
 function doPost(e) {
+  // Lookups only read, so they are answered before the write lock is taken.
+  var body = (e && e.postData && e.postData.contents) || "";
+  if (body.indexOf("LOOKUP") === 0) return handleLookup(body.substring(6));
+
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
@@ -1095,3 +1106,54 @@ function updateIdleSummary(ss, sourceSheet) {
   sheet.getRange(byDoorHeaderRow, 1, 1, 6).setFontWeight("bold").setBackground("#cfe2f3");
 }
 // --- END OF SCRIPT v6.19 ---
+
+// ============================================================
+// LOOKUP (v6.20) — past trailers for the app's Logs search
+// ============================================================
+var LOOKUP_LIMIT = 50;
+var LOOKUP_MAX_FAILS = 10;
+
+function handleLookup(json) {
+  var reply = function(o) {
+    o.lookup = true;   // tells the app this script understands lookups
+    return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  };
+  try {
+    var secret = PropertiesService.getScriptProperties().getProperty("LOOKUP_PASSCODE") || "";
+    if (secret.length < 6) return reply({ok: false, code: "setup"});
+
+    var cache = CacheService.getScriptCache();
+    var fails = parseInt(cache.get("lookupFails") || "0", 10);
+    if (fails >= LOOKUP_MAX_FAILS) return reply({ok: false, code: "locked"});
+
+    var req = JSON.parse(json);
+    if (String(req.passcode || "") !== secret) {
+      cache.put("lookupFails", String(fails + 1), 600);
+      return reply({ok: false, code: "passcode"});
+    }
+
+    var q = String(req.q || "").trim().toUpperCase();
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Wally Tracker");
+    if (q.length < 2 || !sheet || sheet.getLastRow() < 2) return reply({ok: true, total: 0, rows: []});
+
+    // Same columns as the trailer upload above. Newest rows are at the bottom.
+    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 21).getValues();
+    var rows = [], total = 0;
+    for (var i = data.length - 1; i >= 0; i--) {
+      var r = data[i];
+      if (r[2] !== "Wally" && r[2] !== "CPU") continue;
+      if ((r[3] + "\n" + r[4] + "\n" + r[5]).toUpperCase().indexOf(q) === -1) continue;
+      total++;
+      if (rows.length < LOOKUP_LIMIT) rows.push({
+        date: toDateString(r[0]), door: r[1], type: r[2], id: String(r[3]),
+        account: String(r[4]), unloader: String(r[5]),
+        start: toTimeString(r[6]), end: toTimeString(r[7]),
+        status: String(r[13]), minutes: r[20]
+      });
+    }
+    return reply({ok: true, total: total, rows: rows});
+  } catch (err) {
+    Logger.log("Lookup error: " + err.message);
+    return reply({ok: false, code: "busy"});
+  }
+}

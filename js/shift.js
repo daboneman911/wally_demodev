@@ -66,6 +66,7 @@
         const meter=byId('nameplate-hours'),live=shiftState!=='idle';
         if(meter){meter.classList.toggle('visible',live);}
         if(btn)btn.style.display=live?'none':'flex';
+        byId('settings-shift-label').textContent=live?'End Shift':'Start New Shift';
         renderShiftMenu();}
 
     function handleShiftAction(){
@@ -226,8 +227,11 @@
         const shareTotalChk=byId('chk-share-total');if(shareTotalChk)shareTotalChk.checked=false;
         byId('end-shift-modal').style.display='flex'}
 
-    function confirmEndShift(keepBays){
-        const now=Date.now();
+    // late: {at,key} when a shift that should already have ended is closed on reopening the
+    // app. Everything is then stamped with that end time and filed under that shift's date.
+    function confirmEndShift(keepBays,late){
+        const now=late?late.at:Date.now(),key=late?late.key:currentShiftKey();
+        const hourAt=ts=>late?Math.max(1,Math.floor((ts-shiftWindowForKey(key).start)/3600000)+1):getCompletionHour(ts);
         shiftEndTime=now; // freeze all bay timers at this moment
         localStorage.setItem('ps9_shift_end_time',String(now));
         let closedCount=0;
@@ -244,8 +248,8 @@
                         unloadDurationMinutes:Math.round((now-(d.laborStart||d.start))/60000),
                         dwellMinutes:0,idleBeforeMinutes:null,statOffset:0,...doorTimings(d,now),
                         logId:d.logId||Date.now().toString(36)+i,
-                        duplicate:false,completionHour:getCompletionHour(now),
-                        shiftKey:currentShiftKey(),
+                        duplicate:false,completionHour:hourAt(now),
+                        shiftKey:key,
                         cpuOptions:d.cpuOptions||[],status:'incomplete',
                         noteSnapshot:d.type==='Wally'?getNoteObj(d.id):null};
                     historyLog.unshift(logEntry);
@@ -253,13 +257,13 @@
                     doors[i]={status:'empty',start:0,laborStart:null,id:'',type:'',unloader:'',unavailable:false,lastCompletionTime:now,assignments:[]};
                     closedCount++}}}
         // Fire SHIFT_END summary webhook
-        const endLogs=thisShiftLogs();
+        const endLogs=late?historyLog.filter(l=>(l.shiftKey||shiftKeyFromTs(l.end))===key):thisShiftLogs();
         const completedW=endLogs.filter(l=>l.status==='completed'&&l.type==='Wally').length;
         const completedC=endLogs.filter(l=>l.status==='completed'&&l.type==='CPU').length;
         const incompleteN=endLogs.filter(l=>l.status==='incomplete').length;
         // shiftDate is the shift day (the evening it began), not the calendar date at End --
         // a shift ended after midnight was being filed under the next day in Shift Log.
-        queuePayload({dataType:'SHIFT_END',shiftDate:currentShiftKey(),endTime:now,
+        queuePayload({dataType:'SHIFT_END',shiftDate:key,endTime:now,
             shiftStart:getShiftStartTime(),totalWallies:completedW,totalCPUs:completedC,
             totalIncomplete:incompleteN,baysClosedNow:closedCount,keepBays});
         processWebhookQueue();
@@ -276,7 +280,7 @@
         closeModal('end-shift-modal');
         updateNameplate();renderDashboard();
         showToast(keepBays?`Shift ended \u2014 ${completedW+completedC} completions synced`:`Shift ended \u2014 ${closedCount} bay${closedCount!==1?'s':''} closed`);
-        try{htEndShift();}catch(e){console.error('htEndShift error:',e);}finally{htSilentReset();}
+        try{htEndShift(now);}catch(e){console.error('htEndShift error:',e);}finally{htSilentReset();}
         // htSilentReset() always runs via finally block above
         if(shareTotal&&navigator.share){
             const wallyShareCount=completedW;
@@ -302,7 +306,7 @@
     function handleMoveCount(countAsCompletion){closeModal('move-count-modal');moveDoor(pendingMoveDest,countAsCompletion);pendingMoveDest=null}
     function openAddUnloaderModal(){byId('input-new-unloader-name').value='';byId('add-unloader-modal').style.display='flex';setTimeout(()=>{byId('input-new-unloader-name').focus()},100)}
     function confirmAddUnloader(){const raw=byId('input-new-unloader-name').value.trim();if(!raw)return alert("Please enter a name");const formatted=formatPersonName(raw);if(teamHasName(formatted)){alert(`"${formatted}" is already on the team list.`);return}teamNames.push(formatted);refreshTeamNamesSorted();saveTeam();populateUnloaderSelect();renderTeamManagement();htReconcileRoster();closeModal('add-unloader-modal');showSaveToast()}
-    function init(){console.log(`Wally Dashboard v${APP_VERSION} initialized`);doors=loadJSON('ps9_doors',isObject,()=>({}));for(let i=DOORS_START;i<=DOORS_END;i++){if(!doors[i])doors[i]={status:'empty',start:0,laborStart:null,id:'',type:'',unloader:'',unavailable:false,lastCompletionTime:null,assignments:[]};else if(doors[i].laborStart===undefined)doors[i].laborStart=doors[i].start||null}byId('active-trailers-grid').addEventListener('click',(e)=>{const btn=e.target.closest('.bay-circle');if(btn)openActiveDetails(parseInt(btn.dataset.door))});byId('open-bays-grid').addEventListener('click',(e)=>{const btn=e.target.closest('.bay-circle');if(btn)openArrivalModal(parseInt(btn.dataset.door))});const searchInput=byId('log-search');if(searchInput)searchInput.addEventListener('input',debounce(()=>renderLogs(),300));const notesSearch=byId('notes-search');if(notesSearch)notesSearch.addEventListener('input',debounce(()=>renderNotesList(),300));loadNotes();loadPreferences();updateCpuOnlyTag();initCpuHold();initNightView();loadPphLog();loadObsState();loadChecklistState();loadShiftState();migrateShiftSchedule();syncShiftStartToSchedule();initAttributionSettings();const shiftStart=localStorage.getItem('ps9_shift_start')||"20:00";lastSortStartTime=localStorage.getItem('ps9_last_sort_start');isFirstOnboard=localStorage.getItem('ps9_is_first_onboard')==='true';historyLog=loadJSON('ps9_history',isArray,()=>[]);if(Array.isArray(historyLog)){const now=Date.now(),ONE_DAY_MS=24*60*60*1000;let pruned=false;historyLog=historyLog.filter(l=>{if(!l.end)return true;if(now-l.end>ONE_DAY_MS){pruned=true;return false}if(!l.dateKey)l.dateKey=dateKeyFromTs(l.end);if(l.completionHour==null)l.completionHour=getCompletionHour(l.end-(l.statOffset||0));if(!l.cpuOptions)l.cpuOptions=[];if(!l.status)l.status='completed';if(!l.assistants)l.assistants=[];if(!l.shiftKey)l.shiftKey=shiftKeyFromTs(l.end);return true});if(pruned)saveHistory()}teamNames=loadJSON('ps9_team',v=>isNameList(v)&&v.length>0,()=>[...DEFAULT_TEAM]);refreshTeamNamesSorted();migrateTeamRoster();const startInput=byId('setting-shift-start');if(startInput)startInput.value=getShiftStartTime();populateUnloaderSelect();renderTeamManagement();renderShiftSchedule();obsEnsureToday();obsRenderAll();checklistRenderAll();renderDashboard();updateNameplate();setTimeout(()=>{updateAttributionUI();setupAttributionSlider();updateOfflineStatus()},100);startDashboardRefresh();window.addEventListener('online',processWebhookQueue);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(syncShiftStartToSchedule()){renderShiftSchedule();renderDashboard();updateNameplate()}autoShiftTick()});processWebhookQueue();{const sw=byId('switch-auto-shift');if(sw){const on=autoShiftEnabled();sw.classList.toggle('checked',on);sw.setAttribute('aria-checked',String(on))}}autoShiftTick();setInterval(autoShiftTick,30000)}
+    function init(){console.log(`Wally Dashboard v${APP_VERSION} initialized`);doors=loadJSON('ps9_doors',isObject,()=>({}));for(let i=DOORS_START;i<=DOORS_END;i++){if(!doors[i])doors[i]={status:'empty',start:0,laborStart:null,id:'',type:'',unloader:'',unavailable:false,lastCompletionTime:null,assignments:[]};else if(doors[i].laborStart===undefined)doors[i].laborStart=doors[i].start||null}initDoorGrid();const searchInput=byId('log-search');if(searchInput)searchInput.addEventListener('input',debounce(()=>renderLogs(),300));const notesSearch=byId('notes-search');if(notesSearch)notesSearch.addEventListener('input',debounce(()=>renderNotesList(),300));loadNotes();loadPreferences();updateCpuOnlyTag();initCpuHold();renderSheetSettings();loadPphLog();loadObsState();loadChecklistState();loadShiftState();migrateShiftSchedule();syncShiftStartToSchedule();initAttributionSettings();const shiftStart=localStorage.getItem('ps9_shift_start')||"20:00";lastSortStartTime=localStorage.getItem('ps9_last_sort_start');isFirstOnboard=localStorage.getItem('ps9_is_first_onboard')==='true';historyLog=loadJSON('ps9_history',isArray,()=>[]);if(Array.isArray(historyLog)){const now=Date.now(),ONE_DAY_MS=24*60*60*1000;let pruned=false;historyLog=historyLog.filter(l=>{if(!l.end)return true;if(shiftState!=='live'&&now-l.end>ONE_DAY_MS){pruned=true;return false}if(!l.dateKey)l.dateKey=dateKeyFromTs(l.end);if(l.completionHour==null)l.completionHour=getCompletionHour(l.end-(l.statOffset||0));if(!l.cpuOptions)l.cpuOptions=[];if(!l.status)l.status='completed';if(!l.assistants)l.assistants=[];if(!l.shiftKey)l.shiftKey=shiftKeyFromTs(l.end);return true});if(pruned)saveHistory()}teamNames=loadJSON('ps9_team',v=>isNameList(v)&&v.length>0,()=>[...DEFAULT_TEAM]);refreshTeamNamesSorted();migrateTeamRoster();const startInput=byId('setting-shift-start');if(startInput)startInput.value=getShiftStartTime();populateUnloaderSelect();renderTeamManagement();renderShiftSchedule();obsDailyPick();obsRenderAll();checklistRenderAll();renderDashboard();updateNameplate();setTimeout(()=>{updateAttributionUI();setupAttributionSlider();updateOfflineStatus()},100);startDashboardRefresh();window.addEventListener('online',processWebhookQueue);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;dayTick()});processWebhookQueue();{const sw=byId('switch-auto-shift');if(sw){const on=autoShiftEnabled();sw.classList.toggle('checked',on);sw.setAttribute('aria-checked',String(on))}}setInterval(dayTick,30000)}
     function updateShiftSummaryBar(){
         const{shiftStart}=getShiftTimeWindows();
         const now=Date.now();
@@ -317,6 +321,6 @@
         const total=thisShiftLogs().filter(l=>l.status==='completed'&&l.end>=shiftStart.getTime()).length;
         byId('shift-pph-display').textContent=elapsedHrs>0.05?Math.round(total/elapsedHrs):'--'}
     function startDashboardRefresh(){if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=setInterval(()=>{if(byId('tab-dashboard').classList.contains('active'))renderDashboard();else if(byId('tab-logs').classList.contains('active'))renderLogStats();},15000)}
-    function loadPreferences(){const saved=localStorage.getItem('ps9_preferences');if(saved){try{const prefs=JSON.parse(saved);if(prefs.shareOnComplete!==undefined)config.shareOnComplete=prefs.shareOnComplete;config.cpuOnly=prefs.cpuOnly===true;if(DASHBOARD_VIEWS.includes(prefs.view))config.view=prefs.view}catch(e){}}setTimeout(()=>{const el=byId('switch-share-on-complete');if(el){if(config.shareOnComplete)el.classList.add('checked');else el.classList.remove('checked')}const co=byId('switch-cpu-only');if(co){co.classList.toggle('checked',!!config.cpuOnly);co.setAttribute('aria-checked',String(!!config.cpuOnly))}},50)}
-    function savePreferences(){localStorage.setItem('ps9_preferences',JSON.stringify({shareOnComplete:config.shareOnComplete,cpuOnly:!!config.cpuOnly,view:config.view}))}
+    function loadPreferences(){const saved=localStorage.getItem('ps9_preferences');if(saved){try{const prefs=JSON.parse(saved);if(prefs.shareOnComplete!==undefined)config.shareOnComplete=prefs.shareOnComplete;config.cpuOnly=prefs.cpuOnly===true}catch(e){}}setTimeout(()=>{const el=byId('switch-share-on-complete');if(el){if(config.shareOnComplete)el.classList.add('checked');else el.classList.remove('checked')}const co=byId('switch-cpu-only');if(co){co.classList.toggle('checked',!!config.cpuOnly);co.setAttribute('aria-checked',String(!!config.cpuOnly))}},50)}
+    function savePreferences(){localStorage.setItem('ps9_preferences',JSON.stringify({shareOnComplete:config.shareOnComplete,cpuOnly:!!config.cpuOnly}))}
     function saveDoors(){localStorage.setItem('ps9_doors',JSON.stringify(doors))}function saveHistory(){localStorage.setItem('ps9_history',JSON.stringify(historyLog))}function saveTeam(){localStorage.setItem('ps9_team',JSON.stringify(teamNames))}function saveData(){saveDoors();saveHistory();saveTeam()}function refreshTeamNamesSorted(){teamNamesSorted=[...teamNames].sort((a,b)=>a.localeCompare(b))}

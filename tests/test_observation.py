@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # ---- 2. one per day, rotating in order, no repeats within a cycle ----
     reset(pg)
     n = len(expect)
-    picks = pg.evaluate("""(n)=>{const out=[];
+    picks = pg.evaluate("""(n)=>{const out=[];obsState={assignments:{},cycle:1};
         for(let i=0;i<n+2;i++){
             const d=new Date(); d.setDate(d.getDate()+i);
             const key=dateKeyFromTs(d.getTime());
@@ -57,12 +57,28 @@ with sync_playwright() as p:
     ok = _chk(ok, checks, restarts)
     print(f'   next days restart the cycle at the top: {restarts}  {picks[n:]}')
 
+    # ---- 2b. a new person every day even when nobody ever taps Mark Observed ----
+    days = pg.evaluate("""(n)=>{const R=Date,real=obsTodayKey;obsState={assignments:{},cycle:1};const out=[];
+        for(let i=0;i<n+3;i++){const k=dateKeyFromTs(new R(2026,10,2+i,12).getTime());obsTodayKey=()=>k;obsEnsureToday();out.push(obsToday().name)}
+        obsTodayKey=real;return out}""", n)
+    rotates = len(set(days[:n])) == n and all(a != b for a, b in zip(days, days[1:])) and days[n:] == expect[:3]
+    ok = _chk(ok, checks, rotates)
+    print(f'2b. {n} unmarked days, {len(set(days[:n]))} different people, never twice in a row: {rotates}')
+
+    # ---- 2c. the app left open: picks at the day change, and not at the weekend ----
+    roll = pg.evaluate("""()=>{const real=obsTodayKey,out=[];obsState={assignments:{},cycle:1};
+        for(const k of ['2026-11-26','2026-11-27','2026-11-28','2026-11-29','2026-11-30']){obsTodayKey=()=>k;obsDailyPick();out.push(obsToday()?obsToday().name:null)}
+        const rows=[...document.querySelectorAll('#obs-rotation .detail-row')].map(r=>r.textContent);obsTodayKey=real;return {out,rows}}""")
+    good = roll['out'] == ['Robert', 'Matt', None, None, 'Lorena'] and len(roll['rows']) == n and roll['rows'][:4] == ['RobertNot observed', 'MattNot observed', 'LorenaToday', 'RussellNext']
+    ok = _chk(ok, checks, good)
+    print(f"2c. Thu, Fri, Sat, Sun, Mon -> {roll['out']}; rotation lists all {len(roll['rows'])}: {good}")
+
     # ---- 3. skip defers rather than completes ----
     reset(pg)
     before = today(pg)['name']
     pg.evaluate("()=>obsSkip()")
     after = today(pg)
-    deferred = pg.evaluate("(n)=>obsEligible().includes(n)&&!obsCompletedThisCycle().includes(n)", before)
+    deferred = pg.evaluate("(n)=>obsEligible().includes(n)&&!obsTurnsThisCycle().includes(n)", before)
     ok = _chk(ok, checks, after['name'] != before and before in after['skipped'] and deferred)
     print(f"3. skip: {before} -> {after['name']}; {before} still owed: {deferred}")
 

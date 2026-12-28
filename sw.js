@@ -14,7 +14,7 @@
 // VERSION here would leave every phone running the old cached build, so the two move
 // together -- see the release checklist in CHANGELOG.md.
 
-const VERSION = '7.42';
+const VERSION = '8.0';
 const CACHE = 'wally-' + VERSION;
 
 // A launch asks for './' or './index.html' depending on how it was opened, so both
@@ -28,7 +28,7 @@ const APP_FILES = [
     './js/core.js', './js/offline.js', './js/changelog.js', './js/webhook.js',
     './js/calculator.js', './js/notes.js', './js/shift.js', './js/settings.js',
     './js/roster.js', './js/observations.js', './js/checklist.js', './js/schedule.js',
-    './js/cpu-data.js', './js/logstats.js', './js/doors.js', './js/door-options.js', './js/night-view.js',
+    './js/cpu-data.js', './js/logstats.js', './js/doors.js', './js/door-options.js', './js/door-grid.js', './js/sheet-search.js',
     './js/boot.js', './js/hours.js'
 ];
 
@@ -56,7 +56,7 @@ const CDN_ASSETS = [
 const OFFLINE_HTML = `<!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wally Dashboard</title>
-<body style="margin:0;display:grid;place-items:center;height:100vh;font:600 16px -apple-system,system-ui,sans-serif;background:#f2f2f7;color:#1a1a1a;text-align:center">
+<body style="margin:0;display:grid;place-items:center;height:100vh;font:600 16px -apple-system,system-ui,sans-serif;background:#f5f5f1;color:#0f172a;text-align:center">
 <div style="padding:24px"><div style="font-size:34px">&#128246;</div>
 <p>The dashboard has not been saved for offline use yet.</p>
 <p style="font-weight:400;color:#757575">Open it once with a signal and it will launch without one from then on.</p>

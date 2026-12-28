@@ -53,7 +53,7 @@ with sync_playwright() as p:
             pass
         pg.wait_for_timeout(700)
         st = pg.evaluate("""()=>{try{return{
-            bays:document.getElementById('open-bays-grid').children.length,
+            bays:document.getElementById('door-grid').children.length,
             tabs:document.querySelectorAll('.tab-btn').length,
             roster:(typeof teamNames!=='undefined'&&Array.isArray(teamNames))?teamNames.length:-1,
             recovery:!!document.getElementById('rec-reload')};

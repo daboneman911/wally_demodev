@@ -2,10 +2,10 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     let optionsDoor=null;
-    // Paints a window's door circle and the line under its title.
+    // Paints a window's door tile and the line under its title.
     function setSheetDoor(prefix,n,sub){
         const c=byId(prefix+'-door-num')||byId(prefix+'-num');
-        c.textContent=n;c.className='bay-circle sheet-door bay-'+n;
+        c.textContent=n;c.className='sheet-door st-'+doorView(n).state;
         const s=byId(prefix+'-door-sub')||byId(prefix+'-sub');
         if(s)s.textContent=sub||doorStateText(n);
         if(prefix==='detail'){const d=doors[n];byId('detail-door-title').textContent=d.status==='staged'?'Staged':hasUnloader(d)?'Unloading':'Waiting'}}

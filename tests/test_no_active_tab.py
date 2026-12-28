@@ -46,10 +46,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     st = pg.evaluate("()=>[doors[9].status,doors[10].status]")
     check('door statuses', st, ['staged', 'active'])
-    circles = pg.evaluate("""()=>[9,10].map(n=>{const c=document.querySelector('#tab-dashboard .bay-circle.bay-'+n);
-        return c?[c.classList.contains('status-staged'),c.innerText.replace(/\\s+/g,' ').trim()]:null})""")
-    check('dashboard circles (staged?, label)', circles, [[True, '9 W'], [False, '10 C']])
-    pg.click('#tab-dashboard .bay-circle.bay-10')
+    circles = pg.evaluate("""()=>[9,10].map(n=>{const c=document.querySelector(`#door-grid [data-door="${n}"]`);
+        return c?[c.classList.contains('st-staged'),c.querySelector('.door-head').innerText.replace(/\\s+/g,' ').trim()]:null})""")
+    check('dashboard circles (staged?, label)', circles, [[True, 'DOOR 9 W'], [False, 'DOOR 10 CPU']])
+    pg.click('#door-grid [data-door="10"]')
     pg.wait_for_timeout(200)
     det = pg.evaluate("()=>[byId('detail-door-num').innerText,byId('detail-id').innerText]")
     check('tap shows the trailer', det, ['10', 'MTRZ561234'])
