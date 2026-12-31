@@ -2,7 +2,7 @@
 
 ### [Sheet 6.24] - 2026-12-30
 
-`Code.gs` only. KPI Dashboard lists Wallies, CPUs, then Overall (their sum) in the team, staff and totals tables, replacing "Trailers".
+`Code.gs` only. KPI Dashboard lists Wallies, CPUs, then Overall (their sum) in the team, staff and totals tables, replacing "Trailers". Live View's leaderboard and Shift Flow use the same labels and order instead of "Total".
 
 ### [Sheet 6.23] - 2026-12-30
 

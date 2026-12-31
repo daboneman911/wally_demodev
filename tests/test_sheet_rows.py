@@ -35,7 +35,7 @@ out.helpers=T.find(r=>r[3]==='X1').slice(21);
 post({dataType:'SHIFT_END',shiftDate:'2026-12-27',totalWallies:0,totalCPUs:0,totalIncomplete:0,baysClosedNow:0,shiftStart:'20:00',endTime:at(28,5,0)});out.empty=!!sheets['Shift Log'];
 const end={dataType:'SHIFT_END',shiftDate:'2026-12-29',totalWallies:3,totalCPUs:2,totalIncomplete:0,baysClosedNow:0,shiftStart:'20:00',endTime:at(30,5,0),volume:9000,volumeHours:20,pph:450,unloadHours:21.5,pphTarget:500};
 post(end);out.log=[...sheets['Shift Log'].v[1]];out.pph=sheets['PPH Submissions'].v.filter(r=>r[0]==='2026-12-29').map(r=>r.slice(0,5));post({...end,volume:null,volumeHours:null,pph:null,totalWallies:4,endTime:at(30,5,10)});out.log2=[sheets['Shift Log'].v.length,...sheets['Shift Log'].v[1].slice(2,4),sheets['Shift Log'].v[1][9]];post(end);out.pph2=sheets['PPH Submissions'].v.filter(r=>r[0]==='2026-12-29').length;
-const L=sheets['Live View'].v;out.time=L.map(r=>r[5]).filter(x=>/\d:\d/.test(x)).map(x=>x.slice(-5));out.lead=L.slice(2).map(r=>r.slice(13,20)).filter(r=>r[0]);out.trend=L.map(r=>r[22]).filter(x=>/%/.test(x));
+const L=sheets['Live View'].v;out.time=L.map(r=>r[5]).filter(x=>/\d:\d/.test(x)).map(x=>x.slice(-5));out.lead=L.slice(2).map(r=>r.slice(13,20)).filter(r=>r[0]);out.flow=L.slice(1,3).map(r=>r.slice(20,24));out.flowEnd=L.find(r=>r[20]==='OVERALL').slice(20,24);out.trend=L.map(r=>r[24]).filter(x=>/%/.test(x));
 const tot=()=>{const K=sheets['KPI Dashboard'].v,i=K.findIndex(r=>r[0]==='TOTALS: ALL TIME');return K.slice(i+2,i+5).map(r=>[r[1],r[5],r[4]])};out.kpi=tot();
 post({dataType:'NEW_SHIFT',dateKey:'2026-12-30',shiftStart:'20:00'});updateDashboards(ss);out.kpiNew=tot();out.liveNew=sheets['Live View'].v[2][13];
 // 12 shifts. Fast: 4 Wallies in 25 min. Slow: 1 in 100. Hard: 1 CPU at its usual 120. Everyone else: too few.
@@ -65,7 +65,8 @@ check('same shift ended again: one row, volume kept', g('log2'), [2, '05:10', 4,
 check('PPH row', g('pph'), [['2026-12-29', 9000, 20, 450, '+2.00']])
 check('only once per night', g('pph2'), 1)
 check('timeline newest first, across midnight', g('time'), ['00:20', '23:50', '21:55', '21:10', '21:00'])
-check('leaderboard: 900 minutes not averaged, helpers listed', g('lead'), [['Ann', 3, 2, 1, 50, '-', ''], ['David', 2, 1, 1, 30, 30, ''], ['Bob', 0, 0, 0, '-', '-', 1], ['Cy', 0, 0, 0, '-', '-', 1]])
+check('leaderboard: 900 minutes not averaged, helpers listed', g('lead'), [['Ann', 2, 1, 3, 50, '-', ''], ['David', 1, 1, 2, 30, 30, ''], ['Bob', 0, 0, 0, '-', '-', 1], ['Cy', 0, 0, 0, '-', '-', 1]])
+check('shift flow: Wallies, CPUs, Overall', (g('flow'), g('flowEnd')), ([['Hour', 'Wallies', 'CPUs', 'Overall'], ['Hour 1', 2, 0, 2]], ['OVERALL', 3, 2, 5]))
 check('trend stays text', all(str(t).startswith("'") for t in g('trend') or [0]), True)
 check('KPI totals', g('kpi'), [['Ann', 5, 6], ['David', 2, 2], ['Bob', 0, 0]])
 check('starting a shift clears Live View, not the KPI', (g('kpiNew'), g('liveNew')), (g('kpi'), 'No data yet.'))

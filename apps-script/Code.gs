@@ -3,7 +3,7 @@
 // ============================================================
 // CHANGES IN THIS VERSION (v6.24):
 //
-// [CHANGE] KPI Dashboard lists Wallies, CPUs, then Overall (both added together).
+// [CHANGE] KPI Dashboard and Live View list Wallies, CPUs, then Overall (both added together).
 //
 // INHERITED FROM v6.23:
 //
@@ -833,7 +833,7 @@ function updateDashboards(ss) {
 
   var arrShift = buildLeaderboardArray("🟢 LIVE SHIFT (" + latestLogicalShift + ")", shiftStats);
 
-  var arrHourly = [["⏰ SHIFT FLOW", "", "", "", ""], ["Hour", "Total", "Trend", "Wally", "CPU"]];
+  var arrHourly = [["⏰ SHIFT FLOW", "", "", "", ""], ["Hour", "Wallies", "CPUs", "Overall", "Trend"]];
   var trendFontColors = [["#000000"], ["#000000"]];
   var sortedHours = Object.keys(hourlyStats).sort(function(a,b){return parseInt(a)-parseInt(b);});
   var sumTotal = 0, sumWally = 0, sumCPU = 0, prevTotal = null;
@@ -849,7 +849,7 @@ function updateDashboards(ss) {
     } else if (prevTotal !== null && prevTotal === 0 && hs.total > 0) {
       trend = "'+100%"; tColor = "#2e7d32";
     }
-    arrHourly.push(["Hour " + sortedHours[k], hs.total, trend, hs.wally, hs.cpu]);
+    arrHourly.push(["Hour " + sortedHours[k], hs.wally, hs.cpu, hs.total, trend]);
     trendFontColors.push([tColor]);
     sumTotal += hs.total; sumWally += hs.wally; sumCPU += hs.cpu;
     prevTotal = hs.total;
@@ -858,7 +858,7 @@ function updateDashboards(ss) {
     arrHourly.push(["No data", "", "", "", ""]);
     trendFontColors.push(["#000000"]);
   } else {
-    arrHourly.push(["TOTAL", sumTotal, "—", sumWally, sumCPU]);
+    arrHourly.push(["OVERALL", sumWally, sumCPU, sumTotal, "—"]);
     trendFontColors.push(["#000000"]);
   }
 
@@ -876,7 +876,7 @@ function updateDashboards(ss) {
   liveSheet.getRange(1, 14, arrShift.length,     7).setValues(arrShift);
   liveSheet.getRange(1, 21, arrHourly.length,    5).setValues(arrHourly);
 
-  liveSheet.getRange(1, 23, trendFontColors.length, 1).setFontColors(trendFontColors).setFontWeight("bold");
+  liveSheet.getRange(1, 25, trendFontColors.length, 1).setFontColors(trendFontColors).setFontWeight("bold");
 
   // Section header formatting
   liveSheet.getRange(1, 1,  1, 4).setBackground("#f4cccc").setFontColor("#000000").setFontWeight("bold");
@@ -1053,18 +1053,18 @@ function addStat(obj, name, type, dur, status, helpers) {
 }
 
 function buildLeaderboardArray(title, obj) {
-  var arr  = [[title, "", "", "", "", "", ""], ["Unloader", "Total", "Wallies", "CPUs", "Avg Wally (m)", "Avg CPU (m)", "Helped"]];
+  var arr  = [[title, "", "", "", "", "", ""], ["Unloader", "Wallies", "CPUs", "Overall", "Avg Wally (m)", "Avg CPU (m)", "Helped"]];
   var list = [];
   for (var n in obj) {
     var s = obj[n];
     list.push([
-      n, s.total, s.wally, s.cpu,
+      n, s.wally, s.cpu, s.total,
       s.wallyTimed > 0 ? Math.round(s.wallyTime / s.wallyTimed) : "-",
       s.cpuTimed   > 0 ? Math.round(s.cpuTime   / s.cpuTimed)   : "-",
       s.helped || ""
     ]);
   }
-  list.sort(function(a,b){ return b[1] - a[1]; });
+  list.sort(function(a,b){ return b[3] - a[3]; });
   if (list.length === 0) list.push(["No data yet.", "", "", "", "", "", ""]);
   return arr.concat(list);
 }
@@ -1351,9 +1351,9 @@ function buildKpi(all, skipDate, today, monthStats, allTimeStats) {
   [["Wallies per shift", avg(T.w, T.shifts), avg(B.w, B.shifts), 0],
    ["CPUs per shift", avg(T.c, T.shifts), avg(B.c, B.shifts), 0],
    ["Overall per shift", avg(T.n, T.shifts), avg(B.n, B.shifts), 1],
-   ["Avg Wally (min)", avg(T.wt, T.wn), avg(B.wt, B.wn), -1],
-   ["Avg CPU (min)", avg(T.ct, T.cn), avg(B.ct, B.cn), -1],
-   ["Avg idle between trailers (min)", avg(T.idle, T.gaps), avg(B.idle, B.gaps), -1]
+   ["Avg Wally (m)", avg(T.wt, T.wn), avg(B.wt, B.wn), -1],
+   ["Avg CPU (m)", avg(T.ct, T.cn), avg(B.ct, B.cn), -1],
+   ["Avg idle between trailers (m)", avg(T.idle, T.gaps), avg(B.idle, B.gaps), -1]
   ].forEach(function(m) { change(add([m[0], "", tenth(m[1]), tenth(m[2]), ""]), 5, m[1], m[2], m[3], "%"); });
   add(["Before = the " + KPI_DAYS + " days before that. Overall = Wallies + CPUs. Green is better, red is worse."], "note");
   add([]);
