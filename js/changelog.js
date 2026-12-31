@@ -2,6 +2,10 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v8.2:
+- Open doors are easier to spot. A door with a trailer has a solid color
+  header. An open door is just an outline with a large OPEN on it, and
+  turns yellow once it has sat idle over 10 minutes.
 v8.1:
 - Door colors are back: 9 is green, 10 and 12 are purple, 11 and 13 to 16
   are orange, on the dashboard and in every door window.

@@ -23,7 +23,11 @@ with sync_playwright() as p:
     s.check('the window tile matches', pg.evaluate("()=>{openActiveDetails(11);const c=q=>getComputedStyle(document.querySelector(q)).backgroundColor,r=c('#detail-door-num')===c('[data-door=\"11\"] .door-head');closeModal('active-detail-modal');return r}"), True)
 
     G, P, O, X = 'rgb(5, 150, 105)', 'rgb(124, 58, 237)', 'rgb(234, 88, 12)', 'rgb(100, 116, 139)'
-    s.check('each door has its own color, whatever its state; gray when unavailable', pg.evaluate("()=>{const c=()=>[...document.querySelectorAll('.door-head')].map(e=>getComputedStyle(e).backgroundColor),a=c();doors[16].unavailable=false;renderDashboard();const b=c()[7];doors[16].unavailable=true;renderDashboard();return [a.slice(0,7),b]}"), [[G, P, O, P, O, O, O], O])
+    look = pg.evaluate("""()=>[...document.querySelectorAll('.door-card')].map(c=>{const h=getComputedStyle(c.querySelector('.door-head')),open=h.backgroundColor==='rgb(255, 255, 255)';
+        return [open?h.color:h.backgroundColor,open&&getComputedStyle(c).borderTopStyle==='dashed'&&parseFloat(getComputedStyle(c.querySelector('.door-text b')).fontSize)>20]})""")
+    s.check('each door has its own color', [x[0] for x in look][:7], [G, P, O, P, O, O, O])
+    s.check('unavailable is striped', 'gradient' in pg.evaluate("()=>getComputedStyle(document.querySelector('[data-door=\"16\"] .door-head')).backgroundImage"), True)
+    s.check('only open doors are hollow with a large OPEN (11, 14 taken, 16 unavailable)', [x[1] for x in look], [True, True, False, True, True, False, True, False])
     s.check('unavailable tile is gray', pg.evaluate("()=>{setSheetDoor('detail',16);return getComputedStyle(byId('detail-door-num')).backgroundColor}"), X)
     s.check('state colors still on the ring', pg.evaluate("()=>[9,11,14].map(n=>getComputedStyle(document.querySelector(`[data-door='${n}'] .arc`)).stroke)"), ['rgb(251, 191, 36)', 'rgb(220, 38, 38)', P])
 
