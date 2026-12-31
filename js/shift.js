@@ -302,7 +302,7 @@
         // Ping Google Sheets so the Live View resets to zero immediately
         attemptWebhook({dataType:'NEW_SHIFT',dateKey:dateKeyFromTs(Date.now()),shiftStart:getShiftStartTime()});
     }
-    function confirmMoveDoor(){const dest=byId('move-dest-select').value;if(!dest)return alert("Please select a destination");pendingMoveDest=dest;closeModal('move-menu-modal');if(dest==='Incomplete')moveDoor(dest,false);else byId('move-count-modal').style.display='flex'}
+    function confirmMoveDoor(){const dest=byId('move-dest-select').value;if(!dest)return alert("Please select a destination");pendingMoveDest=dest;closeModal('move-menu-modal');if(dest==='Incomplete'||dest===MOVE_OFF_WALL)moveDoor(dest,false);else byId('move-count-modal').style.display='flex'}
     function handleMoveCount(countAsCompletion){closeModal('move-count-modal');moveDoor(pendingMoveDest,countAsCompletion);pendingMoveDest=null}
     function openAddUnloaderModal(){byId('input-new-unloader-name').value='';byId('add-unloader-modal').style.display='flex';setTimeout(()=>{byId('input-new-unloader-name').focus()},100)}
     function confirmAddUnloader(){const raw=byId('input-new-unloader-name').value.trim();if(!raw)return alert("Please enter a name");const formatted=formatPersonName(raw);if(teamHasName(formatted)){alert(`"${formatted}" is already on the team list.`);return}teamNames.push(formatted);refreshTeamNamesSorted();saveTeam();populateUnloaderSelect();renderTeamManagement();htReconcileRoster();closeModal('add-unloader-modal');showSaveToast()}

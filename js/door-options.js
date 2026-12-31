@@ -27,6 +27,8 @@
         show('opt-notes',type==='Wally'&&!d.unavailable);show('opt-edit',inUse);show('opt-move',inUse);show('opt-unavailable',!inUse);
         const note=inUse?getNoteObj(d.id):collectOnboardNoteFields();
         byId('opt-notes-sub').textContent=(note&&noteSummary(note))||'Tags and a short note';
+        byId('opt-move-title').textContent=type==='CPU'?'Move trailer':'Move or mark incomplete';
+        byId('opt-move-sub').textContent='Small Sort, Bulk Directs or '+(type==='CPU'?'off the wall':'no unload');
         const c=doorHistory(n).length;
         byId('opt-history-sub').textContent=c?c+' trailer'+(c===1?'':'s')+' tonight':'Nothing finished here tonight';
         byId('opt-unavailable-switch').classList.toggle('checked',!!d.unavailable);

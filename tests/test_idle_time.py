@@ -87,7 +87,7 @@ with sync_playwright() as p:
     pg.clock.set_system_time(T(0, 30, 26)); pg.evaluate("()=>{openArrivalModal(11);handleAvailabilityToggle()}")
     pg.clock.set_system_time(T(0, 50, 26)); pg.evaluate("()=>{openArrivalModal(11);handleAvailabilityToggle()}")
     pg.clock.set_system_time(T(0, 55, 26, 30)); pg.evaluate("()=>renderDashboard()")
-    timer = pg.evaluate("""()=>{const b=document.querySelector('#door-grid [data-door="11"] .door-ring em');
+    timer = pg.evaluate("""()=>{const b=document.querySelector('#door-grid [data-door="11"] .open-min');
         return b?b.textContent:null}""")
     good = timer == '15m'
     ok &= good
