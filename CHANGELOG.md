@@ -1,5 +1,11 @@
 # Changelog
 
+### [8.5] - 2026-12-30
+
+**Usual times and trends.** `js/usual.js` (new) fetches `{usual:true}` through the existing passcode-checked lookup, at most every 12 hours (hourly after a failure), and caches it in `ps9_usual`. It drives the onboarding hint and the arrows in `updateAverages()`: tonight against the 30-day average, 10% or more apart, three or more trailers. Without a passcode or with an older script nothing shows.
+
+**Sheet, `Code.gs` v6.22.** `usualTimes()`: median and trend per type and per CPU account with five or more trailers, plus 30-day averages. Read-only.
+
 ### [8.4] - 2026-12-30
 
 **Helpers.** `js/helpers.js` (new). `helpers: [{name,start,end}]` lives on a door and its log, separate from `assistants` (swapped-out unloaders, no credit). Each help on a counted trailer is worth `HELPER_CREDIT` (0.5), used for the order and the "+½ help" line in Unloader Statistics. Completions, averages and totals are unchanged.

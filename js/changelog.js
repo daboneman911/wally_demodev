@@ -2,6 +2,15 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v8.5:
+- Onboarding now shows how long a trailer usually takes. CPUs go by the
+  account, like "QV2CA usually 55 min", once there have been five or more.
+  Wallies use the last 30 days.
+- Arrows: up means slower than usual, down means faster, no arrow means
+  about the same. They are on that line and on Avg Wally, Avg CPU and
+  Avg Idle, once there are three to go by tonight.
+- This uses the spreadsheet, so the Spreadsheet Search passcode has to be
+  set. The last numbers are kept for when there is no signal.
 v8.4:
 - Helpers: tap a door with an unloader, then Helpers, to add anyone who is
   helping. Tap Done when they leave, or the trash can if it was a mistake.

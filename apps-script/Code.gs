@@ -1,7 +1,12 @@
 // ============================================================
-// WALLY DASHBOARD — APPS SCRIPT v6.21
+// WALLY DASHBOARD — APPS SCRIPT v6.22
 // ============================================================
-// CHANGES IN THIS VERSION (v6.21):
+// CHANGES IN THIS VERSION (v6.22):
+//
+// [NEW] usualTimes(): normal unload times and trends for the app's onboarding hint and
+//   arrows. Asked for through the lookup, same passcode, changes nothing.
+//
+// INHERITED FROM v6.21:
 //
 // [NEW] Helpers. Wally Tracker cols V "Helpers" and W "Helper Mins"; a "Helped"
 //   column on the leaderboards. Helpers never add to a trailer count.
@@ -1229,6 +1234,9 @@ function handleLookup(json) {
 
     var q = String(req.q || "").trim().toUpperCase();
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Wally Tracker");
+    if (req.usual && sheet && sheet.getLastRow() > 1) {
+      return reply({ok: true, usual: usualTimes(sheet.getRange(2, 1, sheet.getLastRow() - 1, 21).getValues())});
+    }
     if (q.length < 2 || !sheet || sheet.getLastRow() < 2) return reply({ok: true, total: 0, rows: []});
 
     // Same columns as the trailer upload above. Newest rows are at the bottom.
@@ -1251,4 +1259,50 @@ function handleLookup(json) {
     Logger.log("Lookup error: " + err.message);
     return reply({ok: false, code: "busy"});
   }
+}
+
+// Normal unload times in minutes. Types: median and average of the last 30 days, and
+// whether that is 10% off the 30 days before. CPU accounts: median of every trailer once
+// there are USUAL_MIN of them, and the newest five against the ones before.
+var USUAL_MIN = 5;
+
+function usualTimes(data) {
+  var DAY = 86400000, newest = 0;
+  var times = data.map(function(r) {
+    var t = r[0] instanceof Date ? r[0].getTime() : Date.parse(r[0]);
+    if (r[13] === "completed" && t > newest) newest = t;
+    return t;
+  });
+  var median = function(a) {
+    var s = a.slice().sort(function(x, y) { return x - y; }), m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+  var mean = function(a) { return a.reduce(function(x, y) { return x + y; }, 0) / a.length; };
+  var dir = function(now, before) {
+    if (now.length < USUAL_MIN || before.length < USUAL_MIN) return 0;
+    var d = median(now) / median(before) - 1;
+    return d >= 0.1 ? 1 : d <= -0.1 ? -1 : 0;
+  };
+  var recent = {Wally: [], CPU: []}, earlier = {Wally: [], CPU: []}, idle = [], accounts = {};
+  for (var i = data.length - 1; i >= 0; i--) {          // newest first
+    var r = data[i], type = r[2], age = newest - times[i];
+    if (r[13] !== "completed" || !recent[type]) continue;
+    var gap = parseFloat(r[19]), mins = parseFloat(r[20]);
+    if (age < 30 * DAY && gap >= 0 && gap <= 480) idle.push(gap);
+    if (!isRealTime(mins)) continue;
+    if (age < 30 * DAY) recent[type].push(mins);
+    else if (age < 60 * DAY) earlier[type].push(mins);
+    var acc = String(r[4]).trim().toUpperCase();
+    if (type === "CPU" && acc) (accounts["a:" + acc] = accounts["a:" + acc] || []).push(mins);
+  }
+  var kind = function(t) {
+    return recent[t].length < USUAL_MIN ? null
+      : {mins: median(recent[t]), avg: mean(recent[t]), dir: dir(recent[t], earlier[t])};
+  };
+  var out = {wally: kind("Wally"), cpu: kind("CPU"), idle: idle.length ? mean(idle) : null, accounts: {}};
+  Object.keys(accounts).forEach(function(k) {
+    var a = accounts[k];
+    if (a.length >= USUAL_MIN) out.accounts[k.slice(2)] = [median(a), dir(a.slice(0, 5), a.slice(5))];
+  });
+  return out;
 }
