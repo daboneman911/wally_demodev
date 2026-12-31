@@ -60,7 +60,7 @@ On macOS the `playwright` binary installs to `~/Library/Python/3.9/bin`;
 | `test_door_grid` | Dashboard cards: door colors, state on the ring and in words, averages by type, counts at the doors, CPU moved off the wall, centered header, taps, settings sections |
 | `test_usual` | Onboarding hint and trend arrows, the 12-hour cache, no passcode or an old script; `usualTimes()` in Node |
 | `test_helpers` | Helpers on a door or a finished log: half credit, totals unchanged, swaps earn none, rename, end of shift, start time set for later tonight |
-| `test_sheet_rows` | Code.gs in Node on a mock sheet: helper columns, shift end with PPH, averages, timeline order, `fixOldRows()` with its backup |
+| `test_sheet_rows` | Code.gs in Node on a mock sheet: helper columns, shift end with PPH, averages, timeline order, `fixOldRows()` with its backup, KPI scores and totals |
 | `test_sheet_search` | Spreadsheet search in Logs, and the lookup in Code.gs run in Node: passcode, lockout, read-only, old script writes nothing |
 | `test_grace` | Grace window anchored to the shift-start minute, not `:00` |
 | `test_shift_meter` | Start pill transforms into the live hours/PPH meter |
