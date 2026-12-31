@@ -8,7 +8,7 @@ function mk(name,v=[]){const chain=o=>new Proxy(o,{get:(t,k)=>k in t?t[k]:(k==='
     appendRow(r){v.length=this.getLastRow();v.push([...r])},insertRowBefore(n){v.splice(n-1,0,[])},
     getDataRange(){return this.getRange(1,1,Math.max(1,this.getLastRow()),Math.max(1,...v.map(r=>r.length)))},
     copyTo(){const c=mk('copy',v.map(r=>[...r]));c.setName=n=>{c.name=n;sheets[n]=c;return c};c.hideSheet=()=>{c.hidden=true;return c};return c},
-    clear(){v.length=0},clearContents(){v.length=0},clearConditionalFormatRules(){},setConditionalFormatRules(){},autoResizeColumns(){},
+    clear(){v.length=0},clearContents(){v.length=0},clearConditionalFormatRules(){},setConditionalFormatRules(){},autoResizeColumns(){},setColumnWidth(){},setColumnWidths(){},
     getRange(r,c,n=1,m=1){if(typeof r==='string'){r=1;c=1}
       const R={getValues:()=>Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>(v[r-1+i]||[])[c-1+j]??'')),getValue:()=>(v[r-1]||[])[c-1]??'',
         setValues(a){if(a.length!==n||a.some(x=>x.length!==m))throw Error('size '+name+' '+a.length+'x'+a[0].length+' into '+n+'x'+m);a.forEach((row,i)=>{while(v.length<r+i)v.push([]);row.forEach((x,j)=>{const t=v[r-1+i];while(t.length<c+j)t.push('');t[c-1+j]=x})});return P},
@@ -20,7 +20,7 @@ global.Session={getScriptTimeZone:()=>''};global.Logger={log:x=>logs.push(x)};co
 global.PropertiesService={getScriptProperties:()=>({getProperty:k=>pr[k]||null,setProperty:(k,x)=>{pr[k]=x}})};
 global.LockService={getScriptLock:()=>({waitLock(){},releaseLock(){}})};global.ContentService={MimeType:{},createTextOutput:t=>({setMimeType:()=>t})};
 const p2=n=>String(n).padStart(2,'0');global.Utilities={formatDate:(d,z,f)=>f.replace('yyyy',d.getFullYear()).replace('MM',p2(d.getMonth()+1)).replace('dd',p2(d.getDate())).replace('HH',p2(d.getHours())).replace('mm',p2(d.getMinutes()))};
-const {doPost,fixOldRows,updateDashboards}=new Function(fs.readFileSync(process.argv[1],'utf8')+';return {doPost,fixOldRows,updateDashboards}')();
+const {doPost,fixOldRows,updateDashboards,buildKpi}=new Function(fs.readFileSync(process.argv[1],'utf8')+';return {doPost,fixOldRows,updateDashboards,buildKpi}')();
 const post=o=>JSON.parse(doPost({postData:{contents:JSON.stringify(o)}})),at=(d,h,m)=>new Date(2026,11,d,h,m).getTime(),out={};
 const OLD=["Date","Door","Type","ID","Account","Unloader","Start Time","End Time","Duration (Mins)","Completion Hour","CPU Options","Duplicate","Manual","Status","Move Dest","Shift Start","Log ID"];
 const row=(d,t,id,who,s,e,dur,st,dw,un)=>[d,9,t,id,'',who,s,e,dur,1,'','No','No',st,'','20:00','L'+id,s,dw,'',un];
@@ -36,7 +36,15 @@ post({dataType:'SHIFT_END',shiftDate:'2026-12-27',totalWallies:0,totalCPUs:0,tot
 const end={dataType:'SHIFT_END',shiftDate:'2026-12-29',totalWallies:3,totalCPUs:2,totalIncomplete:0,baysClosedNow:0,shiftStart:'20:00',endTime:at(30,5,0),volume:9000,volumeHours:20,pph:450,unloadHours:21.5,pphTarget:500};
 post(end);out.log=[...sheets['Shift Log'].v[1]];out.pph=sheets['PPH Submissions'].v.filter(r=>r[0]==='2026-12-29').map(r=>r.slice(0,5));post({...end,volume:null,volumeHours:null,pph:null,totalWallies:4,endTime:at(30,5,10)});out.log2=[sheets['Shift Log'].v.length,...sheets['Shift Log'].v[1].slice(2,4),sheets['Shift Log'].v[1][9]];post(end);out.pph2=sheets['PPH Submissions'].v.filter(r=>r[0]==='2026-12-29').length;
 const L=sheets['Live View'].v;out.time=L.map(r=>r[5]).filter(x=>/\d:\d/.test(x)).map(x=>x.slice(-5));out.lead=L.slice(2).map(r=>r.slice(13,20)).filter(r=>r[0]);out.trend=L.map(r=>r[22]).filter(x=>/%/.test(x));
-const K=sheets['KPI Dashboard'].v;out.kpi=[K[1].slice(0,7),K[1].slice(7,14),K[1][14]];out.logs=logs.filter(x=>/error/i.test(x));
+const tot=()=>{const K=sheets['KPI Dashboard'].v,i=K.findIndex(r=>r[0]==='TOTALS');return K.slice(i+2,i+5).map(r=>r.slice(1,4))};out.kpi=tot();
+post({dataType:'NEW_SHIFT',dateKey:'2026-12-30',shiftStart:'20:00'});updateDashboards(ss);out.kpiNew=tot();out.liveNew=sheets['Live View'].v[2][13];
+// 12 shifts. Fast: 4 Wallies in 25 min. Slow: 1 in 100. Hard: 1 CPU at its usual 120. Everyone else: too few.
+const R=[],add=(d,n,t,m,a='',h=[])=>R.push({date:'2026-12-'+String(d).padStart(2,'0'),name:n,type:t,mins:m,account:a,idle:10,helpers:h});
+for(let d=1;d<=12;d++){for(let i=0;i<4;i++)add(d,'Fast','Wally',25);add(d,'Slow','Wally',100,'',d<3?['Few']:[]);add(d,'Hard','CPU',120,'TOUGH')}
+for(let d=1;d<=12;d++)for(let i=0;i<6;i++)add(d,'Unassigned','Wally',50);add(12,'Few','Wally',2);
+const run=(skip)=>buildKpi(R.map(r=>({...r})),skip,'2026-12-12',{},{}).grid,g=run(''),top=g.findIndex(r=>r[0]==='Rank'),P=g.slice(top+1,top+4);
+out.rank=P.map(r=>r[1]);out.hard=P.find(r=>r[1]==='Hard').slice(3,8);out.fastWally=P[0][10];out.few=g.slice(top,top+8).some(r=>r[1]==='Few');
+out.skip=run('2026-12-12').slice(top+1,top+4).map(r=>r[5]);out.team=g[2].slice(2,4);out.kpiEmpty=buildKpi([],'','2026-12-12',{},{}).grid.length>5;out.week=g.find(r=>r[1]==='Fast'&&r[0]==='').slice(8,11);out.logs=logs.filter(x=>/error/i.test(x));
 console.log(JSON.stringify(out))"""
 r = subprocess.run(['node', '-e', JS, os.path.join(ROOT, 'apps-script', 'Code.gs')], capture_output=True, text=True)
 if not r.stdout: print(r.stderr[-1500:])
@@ -59,6 +67,14 @@ check('only once per night', g('pph2'), 1)
 check('timeline newest first, across midnight', g('time'), ['00:20', '23:50', '21:55', '21:10', '21:00'])
 check('leaderboard: 900 minutes not averaged, helpers listed', g('lead'), [['Ann', 3, 2, 1, 50, '-', ''], ['David', 2, 1, 1, 30, 30, ''], ['Bob', 0, 0, 0, '-', '-', 1], ['Cy', 0, 0, 0, '-', '-', 1]])
 check('trend stays text', all(str(t).startswith("'") for t in g('trend') or [0]), True)
-check('KPI columns', g('kpi'), [['Unloader', 'Total', 'Wallies', 'CPUs', 'Avg Wally (m)', 'Avg CPU (m)', 'Helped']] * 2 + ['Unloader'])
+check('KPI totals', g('kpi'), [['Ann', 5, 6], ['David', 2, 2], ['Bob', 0, 0]])
+check('starting a shift clears Live View, not the KPI', (g('kpiNew'), g('liveNew')), (g('kpi'), 'No data yet.'))
+check('ranked by speed and output, unassigned and too few left out', (g('rank'), g('few')), (['Fast', 'Hard', 'Slow'], False))
+check('a hard CPU at its usual time beats a slow Wally on speed', g('hard')[0] > 90 and g('hard')[2:] == [12, 0, 12], True)
+check('average', g('fastWally'), 25)
+check('running shift left out', g('skip'), [44, 11, 11])
+check('trailers per shift', g('team')[0], 12.1)
+check('no rows at all', g('kpiEmpty'), True)
+check('week needs five trailers', [type(x).__name__ for x in g('week')], ['int', 'int', 'str'])
 check('no script errors', g('logs'), [])
 print('\nALL PASS' if ok else '\nFAILURES'); print('errors: none')

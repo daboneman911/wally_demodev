@@ -1,5 +1,9 @@
 # Changelog
 
+### [Sheet 6.23] - 2026-12-30
+
+`Code.gs` only, no app change. **KPI Dashboard rebuilt** (`buildKpi`, `writeKpi`): team numbers against the 30 days before; staff ranked by a score of half speed, half output, with each trailer weighed by its usual time; speed by week instead of all-time weekday averages; month and all-time totals. The shift in progress is left out of scores. **Fix:** a `NEW_SHIFT` row made `updateDashboards()` skip every earlier row, which emptied the month and all-time tables until the first finish.
+
 ### [8.5] - 2026-12-30
 
 **Usual times and trends.** `js/usual.js` (new) fetches `{usual:true}` through the existing passcode-checked lookup, at most every 12 hours (hourly after a failure), and caches it in `ps9_usual`. It drives the onboarding hint and the arrows in `updateAverages()`: tonight against the 30-day average, 10% or more apart, three or more trailers. Without a passcode or with an older script nothing shows.

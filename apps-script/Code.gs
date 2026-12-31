@@ -1,7 +1,13 @@
 // ============================================================
-// WALLY DASHBOARD — APPS SCRIPT v6.22
+// WALLY DASHBOARD — APPS SCRIPT v6.23
 // ============================================================
-// CHANGES IN THIS VERSION (v6.22):
+// CHANGES IN THIS VERSION (v6.23):
+//
+// [NEW] KPI Dashboard rebuilt (buildKpi): team numbers against the 30 days before, staff
+//   ranked by a score of speed and output, speed week by week, then month and all time.
+// [FIX] Starting a shift no longer empties the KPI Dashboard until the first finish.
+//
+// INHERITED FROM v6.22:
 //
 // [NEW] usualTimes(): normal unload times and trends for the app's onboarding hint and
 //   arrows. Asked for through the lookup, same passcode, changes nothing.
@@ -509,9 +515,8 @@ function updateDashboards(ss) {
   // Own try/catch: a problem in the idle summary must never stop the main dashboards.
   try { updateIdleSummary(ss, sourceSheet); } catch (e) { Logger.log("Idle summary error: " + e.message); }
 
-  var isNewKpiSheet  = false;
   var kpiSheet  = ss.getSheetByName("KPI Dashboard");
-  if (!kpiSheet)  { kpiSheet  = ss.insertSheet("KPI Dashboard");  isNewKpiSheet  = true; }
+  if (!kpiSheet)  { kpiSheet  = ss.insertSheet("KPI Dashboard"); }
 
   var isNewLiveSheet = false;
   var liveSheet = ss.getSheetByName("Live View");
@@ -584,7 +589,7 @@ function updateDashboards(ss) {
   var idleLog       = [];
   var activeDoorsMap = {};
   var doorHistory    = {};
-  var dowStats       = {};
+  var kpiRows        = [];
   var daysOfWeek = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
   var totalIdleMins = 0;
@@ -603,8 +608,6 @@ function updateDashboards(ss) {
 
   // ── Main data loop ────────────────────────────────────────
   for (var i = 1; i < data.length; i++) {
-    if (newShiftCutoffIdx > -1 && i < newShiftCutoffIdx) continue;
-
     var row        = data[i];
     var rDate      = toDateString(row[0]);
     var rDoor      = row[1];
@@ -634,29 +637,20 @@ function updateDashboards(ss) {
               ? parseFloat(rUnloadDur) : parseFloat(rDurFall);
     dur = dur || 0;
 
-    var isCurrentShift = (logicalDate === latestLogicalShift && rShiftStart === latestShiftStartTime);
+    // Rows above a new shift's separator belong to the shifts before it.
+    var isCurrentShift = i >= newShiftCutoffIdx && (logicalDate === latestLogicalShift && rShiftStart === latestShiftStartTime);
+
+    if (rStatus === "completed" && (rType === "Wally" || rType === "CPU") && logicalDate) {
+      kpiRows.push({date: logicalDate, name: rUnloader, type: rType, mins: isRealTime(dur) ? dur : 0,
+        account: String(row[4]).trim().toUpperCase(), idle: parseFloat(rIdleMins),
+        helpers: String(row[21] || "").split(",").map(statName).filter(String)});
+    }
 
     // ── Stats accumulation ───────────────────────────────
     if (rStatus === "completed" && rUnloader && rUnloader !== "Unassigned") {
       var rHelpers = String(row[21] || "").split(",").map(statName).filter(String);
       addStat(allTimeStats, rUnloader, rType, dur, rStatus, rHelpers);
       if (monthDate === latestMonth) addStat(monthStats, rUnloader, rType, dur, rStatus, rHelpers);
-
-      if (rStatus === "completed" && rType === "Wally" && isRealTime(dur)) {
-        var parts = logicalDate ? logicalDate.split("-") : [];
-        if (parts.length === 3) {
-          var dObj = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]), 12, 0, 0);
-          var dowName = daysOfWeek[dObj.getDay()];
-          if (!dowStats[rUnloader]) {
-            dowStats[rUnloader] = {
-              "Mon":{w:0,t:0},"Tue":{w:0,t:0},"Wed":{w:0,t:0},
-              "Thu":{w:0,t:0},"Fri":{w:0,t:0},"Sat":{w:0,t:0},"Sun":{w:0,t:0}
-            };
-          }
-          dowStats[rUnloader][dowName].w++;
-          dowStats[rUnloader][dowName].t += dur;
-        }
-      }
 
       if (isCurrentShift) {
         addStat(shiftStats, rUnloader, rType, dur, rStatus, rHelpers);
@@ -967,53 +961,10 @@ function updateDashboards(ss) {
   }
 
   // ── KPI Dashboard ─────────────────────────────────────────
-  var arrMonth = buildLeaderboardArray("📅 THIS MONTH (" + latestMonth + ")", monthStats);
-  var arrAll   = buildLeaderboardArray("🏆 ALL TIME", allTimeStats);
-
-  var arrDow = [
-    ["📊 UNLOADER WEEKLY TRENDS (Avg Wally Mins)", "", "", "", "", "", "", ""],
-    ["Unloader", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-  ];
-  var dowList = [];
-  for (var n in dowStats) {
-    var r2 = [n];
-    var hasData = false;
-    ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(function(day){
-      if (dowStats[n][day].w > 0) {
-        r2.push(Math.round(dowStats[n][day].t / dowStats[n][day].w));
-        hasData = true;
-      } else {
-        r2.push("-");
-      }
-    });
-    if (hasData) dowList.push(r2);
-  }
-  dowList.sort(function(a,b){ return a[0].localeCompare(b[0]); });
-  if (dowList.length === 0) dowList.push(["No data.", "-", "-", "-", "-", "-", "-", "-"]);
-  arrDow = arrDow.concat(dowList);
-
-  kpiSheet.clearConditionalFormatRules();
-  kpiSheet.clearContents();
-
-  kpiSheet.getRange(1, 1,  arrMonth.length, 7).setValues(arrMonth);
-  kpiSheet.getRange(1, 8,  arrAll.length,   7).setValues(arrAll);
-  kpiSheet.getRange(1, 15, arrDow.length,   8).setValues(arrDow);
-
-  kpiSheet.getRange(1, 1, 2, 22).setFontWeight("bold");
-  kpiSheet.getRange(1, 1,  1, 7).setBackground("#cfe2f3");
-  kpiSheet.getRange(1, 8,  1, 7).setBackground("#fff2cc");
-  kpiSheet.getRange(1, 15, 1, 8).setBackground("#e2d5f8");
-
-  if (arrDow.length > 2) {
-    var dowRule = SpreadsheetApp.newConditionalFormatRule()
-      .setGradientMinpointWithValue("#b7e1cd", SpreadsheetApp.InterpolationType.MIN, "")
-      .setGradientMidpointWithValue("#ffffff",  SpreadsheetApp.InterpolationType.PERCENTILE, "50")
-      .setGradientMaxpointWithValue("#f4cccc", SpreadsheetApp.InterpolationType.MAX, "")
-      .setRanges([kpiSheet.getRange(3, 16, arrDow.length - 2, 7)])
-      .build();
-    kpiSheet.setConditionalFormatRules([dowRule]);
-  }
-  if (isNewKpiSheet) kpiSheet.autoResizeColumns(1, 22);
+  // A shift still running is left out of the scores, or everyone on it would look slow
+  // until it ended. The month and all-time counts include it.
+  var running = activeKeys.length > 0 || newShiftCutoffIdx > -1;
+  writeKpi(kpiSheet, buildKpi(kpiRows, running ? latestLogicalShift : "", latestLogicalShift, monthStats, allTimeStats));
 }
 
 // ============================================================
@@ -1305,4 +1256,178 @@ function usualTimes(data) {
     if (a.length >= USUAL_MIN) out.accounts[k.slice(2)] = [median(a), dir(a.slice(0, 5), a.slice(5))];
   });
   return out;
+}
+
+// ============================================================
+// KPI DASHBOARD (v6.23)
+// ============================================================
+// Score = half speed, half output. 100 is the team average over the last 30 days.
+//   Speed:  usual minutes for the trailers someone did, divided by the minutes they took.
+//   Output: usual minutes of work finished per shift worked. A help counts half.
+// "Usual" is the median for that CPU account (five or more trailers), else for the type,
+// so a hard CPU earns more than a quick Wally. Times under KPI_MIN_MINS or over 8 hours
+// count for output but not for speed.
+var KPI_DAYS = 30, KPI_MIN_TRAILERS = 10, KPI_WEEKS = 8, KPI_WEEK_MIN = 5, KPI_MIN_MINS = 5, KPI_COLS = 13;
+
+function dayNumber(date) { return Math.round(Date.parse(date + "T00:00:00Z") / 86400000); }
+
+// Returns {grid, marks}. marks: {row, kind} and {row, col, good} say what to colour.
+function buildKpi(all, skipDate, today, monthStats, allTimeStats) {
+  var end = dayNumber(today), DASH = "\u2013";
+  var rows = all.filter(function(r) { r.day = dayNumber(r.date); return r.date !== skipDate && r.day <= end; });
+  var median = function(a) {
+    var s = a.slice().sort(function(x, y) { return x - y; }), m = Math.floor(s.length / 2);
+    return !s.length ? 0 : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+  var timed = function(r) { return r.mins >= KPI_MIN_MINS; };
+  var pick = function(type) { return rows.filter(function(r) { return r.type === type && timed(r) && end - r.day < 90; }).map(function(r) { return r.mins; }); };
+  var typical = {Wally: median(pick("Wally")) || 50, CPU: median(pick("CPU")) || 60}, byAccount = {};
+  rows.forEach(function(r) {
+    if (r.type === "CPU" && r.account && timed(r)) (byAccount["a:" + r.account] = byAccount["a:" + r.account] || []).push(r.mins);
+  });
+  Object.keys(byAccount).forEach(function(k) { byAccount[k] = byAccount[k].length >= 5 ? median(byAccount[k]) : 0; });
+  var usual = function(r) { return (r.type === "CPU" && byAccount["a:" + r.account]) || typical[r.type]; };
+
+  // Everyone's numbers between two ages in days, newest shift = 0.
+  var tally = function(from, to) {
+    var people = {}, team = {n: 0, w: 0, c: 0, wt: 0, wn: 0, ct: 0, cn: 0, idle: 0, gaps: 0, usual: 0, took: 0, shifts: {}, earned: 0, worked: 0};
+    var get = function(n) {
+      return people["p:" + n] || (people["p:" + n] = {name: n, n: 0, w: 0, c: 0, wt: 0, wn: 0, ct: 0, cn: 0, helped: 0, usual: 0, took: 0, earned: 0, days: {}});
+    };
+    rows.forEach(function(r) {
+      var age = end - r.day;
+      if (age < from || age >= to) return;
+      var u = usual(r), named = r.name && ["Unassigned", "Unknown"].indexOf(r.name) === -1;
+      [team].concat(named ? [get(r.name)] : []).forEach(function(p) {
+        p.n++; p[r.type === "CPU" ? "c" : "w"]++;
+        (p.shifts || p.days)[r.date] = true;
+        if (timed(r)) {
+          p.usual += u; p.took += r.mins;
+          if (r.type === "CPU") { p.ct += r.mins; p.cn++; } else { p.wt += r.mins; p.wn++; }
+        }
+      });
+      if (named) get(r.name).earned += u;
+      r.helpers.forEach(function(h) { var p = get(h); p.helped++; p.earned += u / 2; p.days[r.date] = true; });
+      if (r.idle >= 0 && r.idle <= 480) { team.idle += r.idle; team.gaps++; }
+    });
+    Object.keys(people).forEach(function(k) {
+      var p = people[k]; p.shifts = Object.keys(p.days).length; team.earned += p.earned; team.worked += p.shifts;
+    });
+    team.shifts = Object.keys(team.shifts).length;
+    return {people: people, team: team};
+  };
+  var now = tally(0, KPI_DAYS), before = tally(KPI_DAYS, 2 * KPI_DAYS), T = now.team, B = before.team;
+  var baseSpeed = T.took ? T.usual / T.took : 1, baseOutput = T.worked ? T.earned / T.worked : 1;
+  var speedOf = function(p) { return p.took ? 100 * p.usual / p.took / baseSpeed : null; };
+  var scoreOf = function(p) {
+    var speed = speedOf(p);
+    return speed === null || p.n < KPI_MIN_TRAILERS ? null : (speed + 100 * p.earned / p.shifts / baseOutput) / 2;
+  };
+  var avg = function(sum, n) { return n ? sum / n : null; };
+  var whole = function(v) { return v === null ? DASH : Math.round(v); };
+  var tenth = function(v) { return v === null ? DASH : Math.round(v * 10) / 10; };
+
+  var grid = [], marks = [];
+  var add = function(cells, kind) {
+    var row = cells.slice(); while (row.length < KPI_COLS) row.push("");
+    grid.push(row); if (kind) marks.push({row: grid.length, kind: kind});
+    return grid.length;
+  };
+  // Change as text; `better` is 1 when a rise is good, -1 when a drop is, 0 for neither.
+  var change = function(row, col, a, b, better, unit) {
+    if (a === null || b === null || (unit === "%" && !b)) { grid[row - 1][col - 1] = DASH; return; }
+    var d = Math.round(unit === "%" ? 100 * (a - b) / b : a - b);
+    grid[row - 1][col - 1] = Math.abs(d) < 3 ? "steady" : (d > 0 ? "\u25B2 " : "\u25BC ") + Math.abs(d) + unit;
+    if (Math.abs(d) >= 3 && better) marks.push({row: row, col: col, good: d * better > 0});
+  };
+
+  // ── Team ──
+  add(["TEAM: LAST " + KPI_DAYS + " DAYS"], "title");
+  add(["Measure", "", "Now", "Before", "Change"], "head");
+  [["Trailers per shift", avg(T.n, T.shifts), avg(B.n, B.shifts), 1],
+   ["Wallies per shift", avg(T.w, T.shifts), avg(B.w, B.shifts), 0],
+   ["CPUs per shift", avg(T.c, T.shifts), avg(B.c, B.shifts), 0],
+   ["Avg Wally (min)", avg(T.wt, T.wn), avg(B.wt, B.wn), -1],
+   ["Avg CPU (min)", avg(T.ct, T.cn), avg(B.ct, B.cn), -1],
+   ["Avg idle between trailers (min)", avg(T.idle, T.gaps), avg(B.idle, B.gaps), -1]
+  ].forEach(function(m) { change(add([m[0], "", tenth(m[1]), tenth(m[2]), ""]), 5, m[1], m[2], m[3], "%"); });
+  add(["Before = the " + KPI_DAYS + " days before that. Green is better, red is worse."], "note");
+  add([]);
+
+  // ── Top staff ──
+  var ranked = Object.keys(now.people).map(function(k) { var p = now.people[k]; p.score = scoreOf(p); return p; })
+    .filter(function(p) { return p.score !== null; })
+    .sort(function(a, b) { return b.score - a.score || b.n - a.n; });
+  add(["TOP STAFF: LAST " + KPI_DAYS + " DAYS"], "title");
+  add(["Rank", "Unloader", "Score", "Speed", "Output", "Trailers", "Wallies", "CPUs", "Helped", "Per Shift", "Avg Wally (m)", "Avg CPU (m)", "Score Change"], "head");
+  var first = grid.length + 1;
+  ranked.forEach(function(p, i) {
+    var old = before.people["p:" + p.name], was = old ? scoreOf(old) : null;
+    var row = add([i + 1, p.name, Math.round(p.score), Math.round(speedOf(p)), Math.round(100 * p.earned / p.shifts / baseOutput),
+      p.n, p.w, p.c, p.helped || "", tenth(p.n / p.shifts), whole(avg(p.wt, p.wn)), whole(avg(p.ct, p.cn)), "new"], i < 3 ? "top" : "");
+    if (was !== null) change(row, 13, p.score, was, 1, "");
+  });
+  if (ranked.length) marks.push({kind: "scale", row: first, col: 3, rows: ranked.length, cols: 3});
+  else add(["", "Nobody has " + KPI_MIN_TRAILERS + " trailers yet."]);
+  add(["Score is half speed, half output. 100 is the team average. Speed compares each trailer with its usual time (CPUs by account). Output is work finished per shift; a help counts half."], "note");
+  add(["Needs " + KPI_MIN_TRAILERS + " trailers. A shift still running is added when it ends."], "note");
+  add([]);
+
+  // ── Speed by week ──
+  var monday = end - (end + 3) % 7, weeks = [];              // day 0 was a Thursday
+  for (var w = KPI_WEEKS - 1; w >= 0; w--) weeks.push(monday - 7 * w);
+  add(["SPEED BY WEEK"], "title");
+  add(["", "Unloader"].concat(weeks.map(function(d) { return "'" + new Date(d * 86400000).toISOString().slice(5, 10).replace("-", "/"); }), ["Direction"]), "head");
+  first = grid.length + 1;
+  ranked.slice().sort(function(a, b) { return a.name.localeCompare(b.name); }).forEach(function(p) {
+    var sums = weeks.map(function() { return {n: 0, usual: 0, took: 0}; });
+    rows.forEach(function(r) {
+      var k = Math.floor((r.day - weeks[0]) / 7);
+      if (r.name === p.name && timed(r) && k >= 0 && k < KPI_WEEKS) { sums[k].n++; sums[k].usual += usual(r); sums[k].took += r.mins; }
+    });
+    var join = function(list) {
+      var t = list.reduce(function(a, x) { return {n: a.n + x.n, usual: a.usual + x.usual, took: a.took + x.took}; }, {n: 0, usual: 0, took: 0});
+      return t.n >= 2 * KPI_WEEK_MIN ? speedOf(t) : null;
+    };
+    var row = add(["", p.name].concat(sums.map(function(x) { return x.n >= KPI_WEEK_MIN ? Math.round(speedOf(x)) : DASH; }), [DASH]));
+    change(row, 3 + KPI_WEEKS, join(sums.slice(-3)), join(sums.slice(0, -3)), 1, "");
+  });
+  if (ranked.length) marks.push({kind: "scale", row: first, col: 3, rows: ranked.length, cols: KPI_WEEKS});
+  add(["Weeks start on the Monday shown. Wallies and CPUs together, 100 is the team average, higher is faster. A dash means fewer than " + KPI_WEEK_MIN + " trailers. Direction: last 3 weeks against the 5 before."], "note");
+  add([]);
+
+  // ── Totals ──
+  add(["TOTALS"], "title");
+  add(["", "Unloader", "This Month", "All Time", "Wallies", "CPUs", "Avg Wally (m)", "Avg CPU (m)", "Helped"], "head");
+  Object.keys(allTimeStats).sort(function(a, b) { return allTimeStats[b].total - allTimeStats[a].total || a.localeCompare(b); }).forEach(function(n) {
+    var a = allTimeStats[n];
+    add(["", n, monthStats[n] ? monthStats[n].total : "", a.total, a.wally, a.cpu, whole(avg(a.wallyTime, a.wallyTimed)), whole(avg(a.cpuTime, a.cpuTimed)), a.helped || ""]);
+  });
+  return {grid: grid, marks: marks};
+}
+
+function writeKpi(sheet, kpi) {
+  var n = kpi.grid.length, fill = function(v) { return kpi.grid.map(function(r) { return r.map(function() { return v; }); }); };
+  var back = fill("#ffffff"), ink = fill("#000000"), weight = fill("normal"), size = fill(10), align = fill("center"), rules = [];
+  kpi.grid.forEach(function(r, i) { align[i][0] = r[0] === "" || typeof r[0] === "number" ? "center" : "left"; align[i][1] = "left"; });
+  var paint = function(a, row, v) { for (var c = 0; c < KPI_COLS; c++) a[row - 1][c] = v; };
+  kpi.marks.forEach(function(m) {
+    if (m.kind === "title") { paint(back, m.row, "#0f172a"); paint(ink, m.row, "#ffffff"); paint(weight, m.row, "bold"); paint(size, m.row, 12); }
+    else if (m.kind === "head") { paint(back, m.row, "#e2e8f0"); paint(weight, m.row, "bold"); }
+    else if (m.kind === "note") { paint(ink, m.row, "#64748b"); paint(size, m.row, 9); }
+    else if (m.kind === "top") { paint(weight, m.row, "bold"); back[m.row - 1][0] = back[m.row - 1][1] = "#fde68a"; }
+    else if (m.kind === "scale") {
+      rules.push(SpreadsheetApp.newConditionalFormatRule()
+        .setGradientMinpointWithValue("#f4cccc", SpreadsheetApp.InterpolationType.NUMBER, "60")
+        .setGradientMidpointWithValue("#ffffff", SpreadsheetApp.InterpolationType.NUMBER, "100")
+        .setGradientMaxpointWithValue("#b7e1cd", SpreadsheetApp.InterpolationType.NUMBER, "140")
+        .setRanges([sheet.getRange(m.row, m.col, m.rows, m.cols)]).build());
+    } else { ink[m.row - 1][m.col - 1] = m.good ? "#047857" : "#b91c1c"; weight[m.row - 1][m.col - 1] = "bold"; }
+  });
+  sheet.clearConditionalFormatRules();
+  sheet.clear();
+  sheet.getRange(1, 1, n, KPI_COLS).setValues(kpi.grid).setBackgrounds(back).setFontColors(ink)
+    .setFontWeights(weight).setFontSizes(size).setHorizontalAlignments(align);
+  sheet.setConditionalFormatRules(rules);
+  sheet.setColumnWidth(1, 60); sheet.setColumnWidth(2, 150); sheet.setColumnWidths(3, KPI_COLS - 2, 92);
 }
