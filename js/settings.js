@@ -156,9 +156,11 @@
         for(let i=DOORS_START;i<=DOORS_END;i++){const d=doors[i];if(!d||(d.status!=='active'&&d.status!=='staged'))continue;
             let doorUpdated=false;if(d.unloader===oldName){d.unloader=newName;doorUpdated=true}
             if(d.assignments){d.assignments.forEach(a=>{if(a.name===oldName){a.name=newName;doorUpdated=true}})}
-            if(doorUpdated&&opts.resendLogs){sendToWebhook({stage:'update',door:i,id:d.id,account:d.account||'',type:d.type,unloader:d.unloader||'',assistants:d.assignments?d.assignments.map(a=>a.name).filter(n=>n!==d.unloader):[],start:d.start,end:null,dateKey:dateKeyFromTs(d.start),durationMinutes:null,statOffset:0,logId:d.logId,duplicate:d.isDuplicate||false,completionHour:null,cpuOptions:d.cpuOptions||[],status:d.status,manual:false,shiftStart:getShiftStartTime()},'update')}}
+            helpersOf(d).forEach(h=>{if(h.name===oldName){h.name=newName;doorUpdated=true}});
+            if(doorUpdated&&opts.resendLogs){sendToWebhook({stage:'update',door:i,id:d.id,account:d.account||'',type:d.type,unloader:d.unloader||'',helpers:helpersOf(d),assistants:d.assignments?d.assignments.map(a=>a.name).filter(n=>n!==d.unloader):[],start:d.start,end:null,dateKey:dateKeyFromTs(d.start),durationMinutes:null,statOffset:0,logId:d.logId,duplicate:d.isDuplicate||false,completionHour:null,cpuOptions:d.cpuOptions||[],status:d.status,manual:false,shiftStart:getShiftStartTime()},'update')}}
         historyLog.forEach(l=>{let logUpdated=false;if(l.unloader===oldName){l.unloader=newName;logUpdated=true}
             if(l.assistants&&l.assistants.includes(oldName)){l.assistants=l.assistants.map(a=>a===oldName?newName:a);logUpdated=true}
+            helpersOf(l).forEach(h=>{if(h.name===oldName){h.name=newName;logUpdated=true}});
             if(logUpdated){updatedCount++;if(opts.resendLogs)sendToWebhook(l,'end')}});
         saveDoors();saveHistory();
         return updatedCount}

@@ -1,7 +1,19 @@
 // ============================================================
-// WALLY DASHBOARD — APPS SCRIPT v6.20
+// WALLY DASHBOARD — APPS SCRIPT v6.21
 // ============================================================
-// CHANGES IN THIS VERSION (v6.20):
+// CHANGES IN THIS VERSION (v6.21):
+//
+// [NEW] Helpers. Wally Tracker cols V "Helpers" and W "Helper Mins"; a "Helped"
+//   column on the leaderboards. Helpers never add to a trailer count.
+// [NEW] SHIFT_END carries volume, hours and PPH: Shift Log cols J-M, and a row in
+//   PPH Submissions. One row per shift, and none for a shift with nothing in it.
+// [FIX] Old and new spellings of a name count as one person (NAME_ALIASES).
+// [NEW] fixOldRows(): one-time cleanup, run by hand. Copies Wally Tracker first.
+// [FIX] Averages leave out times that are blank, zero or over 8 hours.
+// [FIX] Timeline is in time order; negative trends no longer show as -0.37;
+//   missing Wally Tracker headers are filled in.
+//
+// INHERITED FROM v6.20:
 //
 // [NEW] Lookup for the app's Logs search, handleLookup(). Reads "Wally Tracker"
 //   and changes nothing. Needs a Script Property named LOOKUP_PASSCODE (Project
@@ -173,18 +185,7 @@ function doPost(e) {
       var sheet = ss.getSheetByName("Wally Tracker");
       if (!sheet) sheet = ss.insertSheet("Wally Tracker");
 
-      var headers = ["Date","Door","Type","ID","Account","Unloader","Start Time","End Time",
-                     "Duration (Mins)","Completion Hour","CPU Options","Duplicate","Manual",
-                     "Status","Move Dest","Shift Start","Log ID","Labor Start","DwellMins",
-                     "Idle Time","Unload Duration"];
-      if (sheet.getLastRow() === 0) {
-        sheet.appendRow(headers);
-        sheet.getRange("A1:U1").setFontWeight("bold").setBackground("#d9ead3");
-      } else if (sheet.getRange("A1").getValue() !== "Date") {
-        sheet.insertRowBefore(1);
-        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-        sheet.getRange("A1:U1").setFontWeight("bold").setBackground("#d9ead3");
-      }
+      ensureTrackerHeaders(sheet);
 
       var ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "HH:mm");
       // FIX: End Time stored as "" so getLogicalShiftDate never mis-rolls the anchor date.
@@ -241,30 +242,10 @@ function doPost(e) {
     // SHIFT END SUMMARY
     // ==========================================
     else if (route === "SHIFT_END") {
-      var shiftLogSheet = ss.getSheetByName("Shift Log");
-      if (!shiftLogSheet) {
-        shiftLogSheet = ss.insertSheet("Shift Log");
-        shiftLogSheet.appendRow([
-          "Date", "Shift Start", "End Time",
-          "Wallies", "CPUs", "Incomplete",
-          "Bays Closed Now", "Keep Bays Open", "Is Demo"
-        ]);
-        shiftLogSheet.getRange("A1:I1").setFontWeight("bold").setBackground("#d9ead3");
+      // Auto-end also runs on nights nobody worked. Those rows said nothing.
+      if (payload.totalWallies || payload.totalCPUs || payload.totalIncomplete || payload.baysClosedNow || payload.volume) {
+        writeShiftEnd(ss, payload);
       }
-      var endTimeStr = payload.endTime
-        ? Utilities.formatDate(new Date(payload.endTime), Session.getScriptTimeZone(), "HH:mm")
-        : "";
-      shiftLogSheet.appendRow([
-        payload.shiftDate || "",
-        payload.shiftStart || "",
-        endTimeStr,
-        payload.totalWallies  || 0,
-        payload.totalCPUs     || 0,
-        payload.totalIncomplete || 0,
-        payload.baysClosedNow || 0,
-        payload.keepBays ? "Yes" : "No",
-        payload.isDemo   ? "Yes" : "No"
-      ]);
     }
 
     // ==========================================
@@ -278,21 +259,10 @@ function doPost(e) {
       var sheet = ss.getSheetByName("Wally Tracker");
       if (!sheet) sheet = ss.insertSheet("Wally Tracker");
 
-      var headers = ["Date","Door","Type","ID","Account","Unloader","Start Time","End Time",
-                     "Duration (Mins)","Completion Hour","CPU Options","Duplicate","Manual",
-                     "Status","Move Dest","Shift Start","Log ID","Labor Start","DwellMins",
-                     "Idle Time","Unload Duration"];
-      if (sheet.getLastRow() === 0) {
-        sheet.appendRow(headers);
-        sheet.getRange("A1:U1").setFontWeight("bold").setBackground("#d9ead3");
-      } else if (sheet.getRange("A1").getValue() !== "Date") {
-        sheet.insertRowBefore(1);
-        sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-        sheet.getRange("A1:U1").setFontWeight("bold").setBackground("#d9ead3");
-      }
+      ensureTrackerHeaders(sheet);
 
       var logId = payload.logId;
-      var rowData = new Array(21).fill("");
+      var rowData = new Array(TRACKER_HEADERS.length).fill("");
       rowData[0]  = payload.dateKey || "";
       rowData[1]  = payload.door || "";
       rowData[2]  = payload.type || "";
@@ -324,6 +294,10 @@ function doPost(e) {
                     ? payload.unloadDurationMinutes
                     : ((payload.durationMinutes !== null && payload.durationMinutes !== undefined)
                        ? payload.durationMinutes : "");
+
+      var helpers = Array.isArray(payload.helpers) ? payload.helpers : [];
+      rowData[21] = helpers.map(function(h) { return h.name; }).join(", ");
+      rowData[22] = helpers.map(function(h) { return h.minutes; }).join(", ");
 
       // Safe logId scan — skips header row
       var lastRow = sheet.getLastRow();
@@ -405,6 +379,104 @@ function doPost(e) {
   return ContentService.createTextOutput(
     JSON.stringify({"ok": true})
   ).setMimeType(ContentService.MimeType.JSON);
+}
+
+var TRACKER_HEADERS = ["Date","Door","Type","ID","Account","Unloader","Start Time","End Time",
+  "Duration (Mins)","Completion Hour","CPU Options","Duplicate","Manual",
+  "Status","Move Dest","Shift Start","Log ID","Labor Start","DwellMins",
+  "Idle Time","Unload Duration","Helpers","Helper Mins"];
+
+// Creates the header row, or fills in columns added since it was made.
+function ensureTrackerHeaders(sheet) {
+  var n = TRACKER_HEADERS.length;
+  if (sheet.getLastRow() > 0) {
+    var have = sheet.getRange(1, 1, 1, n).getValues()[0];
+    if (have[0] === "Date" && have[n - 1] === TRACKER_HEADERS[n - 1] && have.indexOf("") === -1) return;
+    if (have[0] !== "Date") sheet.insertRowBefore(1);
+  }
+  sheet.getRange(1, 1, 1, n).setValues([TRACKER_HEADERS]).setFontWeight("bold").setBackground("#d9ead3");
+}
+
+function writeShiftEnd(ss, payload) {
+  var headers = ["Date", "Shift Start", "End Time", "Wallies", "CPUs", "Incomplete",
+                 "Bays Closed Now", "Keep Bays Open", "Is Demo",
+                 "Volume", "Volume Hours", "PPH", "Unload Hours"];
+  var sheet = ss.getSheetByName("Shift Log");
+  if (!sheet) sheet = ss.insertSheet("Shift Log");
+  if (sheet.getLastRow() === 0 || sheet.getRange(1, headers.length).getValue() !== headers[headers.length - 1]) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold").setBackground("#d9ead3");
+  }
+  var endTimeStr = payload.endTime
+    ? Utilities.formatDate(new Date(payload.endTime), Session.getScriptTimeZone(), "HH:mm") : "";
+  var row = [
+    payload.shiftDate || "", payload.shiftStart || "", endTimeStr,
+    payload.totalWallies || 0, payload.totalCPUs || 0, payload.totalIncomplete || 0,
+    payload.baysClosedNow || 0, payload.keepBays ? "Yes" : "No", payload.isDemo ? "Yes" : "No",
+    payload.volume || "", payload.volumeHours || "", payload.pph || "", payload.unloadHours || ""
+  ];
+  // One row per shift: ending the same shift again updates its row.
+  var lastRow = sheet.getLastRow(), first = Math.max(2, lastRow - 9), found = 0;
+  if (payload.shiftDate && lastRow >= first) {
+    sheet.getRange(first, 1, lastRow - first + 1, row.length).getValues().forEach(function(old, i) {
+      if (toDateString(old[0]) !== payload.shiftDate || (old[8] === "Yes") !== !!payload.isDemo) return;
+      found = first + i;
+      for (var c = 3; c <= 5; c++) row[c] = Math.max(row[c], Number(old[c]) || 0);
+      for (c = 9; c <= 12; c++) if (row[c] === "") row[c] = old[c];
+    });
+  }
+  if (found) sheet.getRange(found, 1, 1, row.length).setValues([row]);
+  else sheet.appendRow(row);
+
+  if (!payload.volume || !payload.volumeHours) return;
+  var pph = ss.getSheetByName("PPH Submissions");
+  if (!pph) return;
+  // Already pushed by hand tonight? Then that entry stands.
+  var last = pph.getLastRow(), from = Math.max(2, last - 9);
+  if (last >= from) {
+    var dates = pph.getRange(from, 1, last - from + 1, 1).getValues();
+    for (var i = 0; i < dates.length; i++) if (toDateString(dates[i][0]) === payload.shiftDate) return;
+  }
+  var diff = (payload.volumeHours - payload.volume / (payload.pphTarget || 500)).toFixed(2);
+  pph.appendRow([payload.shiftDate, payload.volume, Math.round(payload.volumeHours * 100) / 100,
+                 payload.pph || Math.round(payload.volume / payload.volumeHours), diff > 0 ? "+" + diff : diff]);
+}
+
+// ============================================================
+// ONE-TIME CLEANUP — run from the editor. Safe to run again.
+// ============================================================
+// Before app v8.4, a start time set for later the same evening was saved as the night
+// before, so Duration, DwellMins and Unload Duration came out 24 hours too long.
+//   1440 or more:  24 hours is taken off, which gives the real minutes.
+//   1200 to 1439:  finished before its own start time; the real length is unknown, so blank.
+// Rows still "active" or "staged" after two days never got a finish: marked "unfinished".
+function fixOldRows() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sheet = ss.getSheetByName("Wally Tracker");
+  var tz = Session.getScriptTimeZone();
+  var name = "Backup Tracker " + Utilities.formatDate(new Date(), tz, "yyyy-MM-dd HHmm");
+  sheet.copyTo(ss).setName(name).hideSheet();
+  ensureTrackerHeaders(sheet);
+
+  var n = sheet.getLastRow() - 1, counts = {corrected: 0, blanked: 0, unfinished: 0};
+  var data = sheet.getRange(2, 1, n, 21).getValues();
+  var cutoff = Utilities.formatDate(new Date(new Date().getTime() - 2 * 86400000), tz, "yyyy-MM-dd");
+  for (var r = 0; r < n; r++) {
+    var row = data[r];
+    if (row[2] !== "Wally" && row[2] !== "CPU") continue;
+    [8, 18, 20].forEach(function(c) {
+      var v = parseFloat(row[c]);
+      if (!(v >= 1200)) return;
+      var fixed = v >= 1440 ? v - 1440 : "";
+      sheet.getRange(r + 2, c + 1).setValue(fixed);
+      if (fixed === "") counts.blanked++; else counts.corrected++;
+    });
+    if ((row[13] === "active" || row[13] === "staged") && toDateString(row[0]) < cutoff) {
+      sheet.getRange(r + 2, 14).setValue("unfinished");
+      counts.unfinished++;
+    }
+  }
+  updateDashboards(ss);
+  Logger.log("fixOldRows done. Backup: " + name + ". " + JSON.stringify(counts));
+  return counts;
 }
 
 // ============================================================
@@ -532,7 +604,7 @@ function updateDashboards(ss) {
     var rDoor      = row[1];
     var rType      = row[2];
     var rId        = row[3];
-    var rUnloader  = row[5];
+    var rUnloader  = statName(row[5]);
     var rStart     = toTimeString(row[6]);
     var rEnd       = toTimeString(row[7]);
     var rDurFall   = row[8];
@@ -559,11 +631,12 @@ function updateDashboards(ss) {
     var isCurrentShift = (logicalDate === latestLogicalShift && rShiftStart === latestShiftStartTime);
 
     // ── Stats accumulation ───────────────────────────────
-    if ((rStatus === "completed" || rStatus === "incomplete") && rUnloader && rUnloader !== "Unassigned") {
-      addStat(allTimeStats, rUnloader, rType, dur, rStatus);
-      if (monthDate === latestMonth) addStat(monthStats, rUnloader, rType, dur, rStatus);
+    if (rStatus === "completed" && rUnloader && rUnloader !== "Unassigned") {
+      var rHelpers = String(row[21] || "").split(",").map(statName).filter(String);
+      addStat(allTimeStats, rUnloader, rType, dur, rStatus, rHelpers);
+      if (monthDate === latestMonth) addStat(monthStats, rUnloader, rType, dur, rStatus, rHelpers);
 
-      if (rStatus === "completed" && rType === "Wally") {
+      if (rStatus === "completed" && rType === "Wally" && isRealTime(dur)) {
         var parts = logicalDate ? logicalDate.split("-") : [];
         if (parts.length === 3) {
           var dObj = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]), 12, 0, 0);
@@ -580,7 +653,7 @@ function updateDashboards(ss) {
       }
 
       if (isCurrentShift) {
-        addStat(shiftStats, rUnloader, rType, dur, rStatus);
+        addStat(shiftStats, rUnloader, rType, dur, rStatus, rHelpers);
         if (rStatus === "completed") {
           if (rHour !== "") {
             if (!hourlyStats[rHour]) hourlyStats[rHour] = {total:0, wally:0, cpu:0};
@@ -727,7 +800,8 @@ function updateDashboards(ss) {
     activeBGs.push(["#ffffff","#ffffff","#ffffff","#ffffff"]);
   }
 
-  shiftTimeline.reverse();
+  // Latest finish first. Minutes are counted from noon, so 00:20 comes after 23:50.
+  shiftTimeline.sort(function(a, b) { return sinceNoon(b[0]) - sinceNoon(a[0]); });
   var arrTimeline = [["⚡ LIVE TIMELINE", "", ""], ["Time", "Trailer Info", "Unloader (Dur)"]];
   if (shiftTimeline.length === 0) arrTimeline.push(["No completions yet.", "", ""]);
   else arrTimeline = arrTimeline.concat(shiftTimeline);
@@ -766,10 +840,10 @@ function updateDashboards(ss) {
     var tColor = "#000000";
     if (prevTotal !== null && prevTotal > 0) {
       var pct = Math.round(((hs.total - prevTotal) / prevTotal) * 100);
-      trend  = (pct > 0 ? "+" : "") + pct + "%";
+      trend  = "'" + (pct > 0 ? "+" : "") + pct + "%";   // the quote keeps Sheets from reading it as a number
       tColor = pct > 0 ? "#2e7d32" : (pct < 0 ? "#c62828" : "#000000");
     } else if (prevTotal !== null && prevTotal === 0 && hs.total > 0) {
-      trend = "+100%"; tColor = "#2e7d32";
+      trend = "'+100%"; tColor = "#2e7d32";
     }
     arrHourly.push(["Hour " + sortedHours[k], hs.total, trend, hs.wally, hs.cpu]);
     trendFontColors.push([tColor]);
@@ -795,7 +869,7 @@ function updateDashboards(ss) {
   liveSheet.getRange(1, 10, arrIdle.length,  3).setValues(arrIdle);
   var stageRowStart = arrIdle.length + 2; // 1 blank row gap
   liveSheet.getRange(stageRowStart, 10, arrStage.length, 3).setValues(arrStage);
-  liveSheet.getRange(1, 14, arrShift.length,     6).setValues(arrShift);
+  liveSheet.getRange(1, 14, arrShift.length,     7).setValues(arrShift);
   liveSheet.getRange(1, 21, arrHourly.length,    5).setValues(arrHourly);
 
   liveSheet.getRange(1, 23, trendFontColors.length, 1).setFontColors(trendFontColors).setFontWeight("bold");
@@ -808,7 +882,7 @@ function updateDashboards(ss) {
   liveSheet.getRange(stageRowStart, 10, 1, 3).setBackground("#ffe0b2").setFontColor("#000000").setFontWeight("bold");
   liveSheet.getRange(stageRowStart + 1, 10, 1, 3).setFontSize(9).setFontColor("#555555").setFontWeight("normal");
   liveSheet.getRange(stageRowStart + 2, 10, 1, 3).setFontWeight("bold");
-  liveSheet.getRange(1, 14, 1, 6).setBackground("#d9ead3").setFontColor("#000000").setFontWeight("bold");
+  liveSheet.getRange(1, 14, 1, 7).setBackground("#d9ead3").setFontColor("#000000").setFontWeight("bold");
   liveSheet.getRange(1, 21, 1, 5).setBackground("#cfe2f3").setFontColor("#000000").setFontWeight("bold");
 
   // Column sub-headers bold
@@ -915,13 +989,13 @@ function updateDashboards(ss) {
   kpiSheet.clearConditionalFormatRules();
   kpiSheet.clearContents();
 
-  kpiSheet.getRange(1, 1,  arrMonth.length, 6).setValues(arrMonth);
-  kpiSheet.getRange(1, 8,  arrAll.length,   6).setValues(arrAll);
+  kpiSheet.getRange(1, 1,  arrMonth.length, 7).setValues(arrMonth);
+  kpiSheet.getRange(1, 8,  arrAll.length,   7).setValues(arrAll);
   kpiSheet.getRange(1, 15, arrDow.length,   8).setValues(arrDow);
 
   kpiSheet.getRange(1, 1, 2, 22).setFontWeight("bold");
-  kpiSheet.getRange(1, 1,  1, 6).setBackground("#cfe2f3");
-  kpiSheet.getRange(1, 8,  1, 6).setBackground("#fff2cc");
+  kpiSheet.getRange(1, 1,  1, 7).setBackground("#cfe2f3");
+  kpiSheet.getRange(1, 8,  1, 7).setBackground("#fff2cc");
   kpiSheet.getRange(1, 15, 1, 8).setBackground("#e2d5f8");
 
   if (arrDow.length > 2) {
@@ -987,30 +1061,50 @@ function calcMinutesDiff(time1, time2) {
   return m2 - m1;
 }
 
-function addStat(obj, name, type, dur, status) {
-  if (!obj[name]) obj[name] = {total:0, wally:0, cpu:0, wallyTime:0, cpuTime:0};
-  if (status === "completed") {
-    obj[name].total++;
-    if (type === "Wally") { obj[name].wally++;  obj[name].wallyTime += dur; }
-    if (type === "CPU")   { obj[name].cpu++;    obj[name].cpuTime   += dur; }
-  }
+// Minutes worth averaging. Blank, zero and all-day values are typing or clock mistakes.
+function isRealTime(mins) { return mins > 0 && mins <= 480; }
+
+function sinceNoon(text) {
+  var m = String(text).match(/(\d{1,2}):(\d{2})/);
+  return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + 720) % 1440 : -1;
+}
+
+// Names as they were before the final roster (app v7.29). Counted as the same person;
+// the rows themselves keep what was written.
+var NAME_ALIASES = {"Robert W": "Robert", "Matt R": "Matt", "Lorena R": "Lorena", "Russell H": "Russell",
+                    "Trevon C": "Tre", "David F": "David", "Eddie F": "Eddie"};
+function statName(raw) {
+  var n = String(raw || "").trim();
+  n = n.charAt(0).toUpperCase() + n.slice(1);
+  return NAME_ALIASES[n] || n;
+}
+
+function addStat(obj, name, type, dur, status, helpers) {
+  var get = function(n) {
+    return obj[n] || (obj[n] = {total:0, wally:0, cpu:0, wallyTime:0, cpuTime:0, wallyTimed:0, cpuTimed:0, helped:0});
+  };
+  if (status !== "completed") return;
+  var s = get(name), real = isRealTime(dur);
+  s.total++;
+  if (type === "Wally") { s.wally++; if (real) { s.wallyTime += dur; s.wallyTimed++; } }
+  if (type === "CPU")   { s.cpu++;   if (real) { s.cpuTime   += dur; s.cpuTimed++; } }
+  (helpers || []).forEach(function(h) { get(h).helped++; });
 }
 
 function buildLeaderboardArray(title, obj) {
-  var arr  = [[title, "", "", "", "", ""], ["Unloader", "Total", "Wallies", "CPUs", "Avg Wally (m)", "Avg CPU (m)"]];
+  var arr  = [[title, "", "", "", "", "", ""], ["Unloader", "Total", "Wallies", "CPUs", "Avg Wally (m)", "Avg CPU (m)", "Helped"]];
   var list = [];
   for (var n in obj) {
+    var s = obj[n];
     list.push([
-      n,
-      obj[n].total,
-      obj[n].wally,
-      obj[n].cpu,
-      obj[n].wally > 0 ? Math.round(obj[n].wallyTime / obj[n].wally) : "-",
-      obj[n].cpu   > 0 ? Math.round(obj[n].cpuTime   / obj[n].cpu)   : "-"
+      n, s.total, s.wally, s.cpu,
+      s.wallyTimed > 0 ? Math.round(s.wallyTime / s.wallyTimed) : "-",
+      s.cpuTimed   > 0 ? Math.round(s.cpuTime   / s.cpuTimed)   : "-",
+      s.helped || ""
     ]);
   }
   list.sort(function(a,b){ return b[1] - a[1]; });
-  if (list.length === 0) list.push(["No data yet.", "", "", "", "", ""]);
+  if (list.length === 0) list.push(["No data yet.", "", "", "", "", "", ""]);
   return arr.concat(list);
 }
 // ============================================================

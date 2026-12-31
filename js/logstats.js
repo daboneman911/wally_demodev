@@ -69,17 +69,20 @@
         occupiedDoors().forEach(([i,d])=>{if(!d.laborStart)out[i]={m:Math.max(0,now-d.start)/STAT_MIN,from:d.start,id:d.id}});return out}
 
     // -- UNLOADERS --------------------------------------------
+    const statCredit=s=>s.t+s.helps.length*HELPER_CREDIT;
     function unloaderStatsThisShift(key=currentShiftKey()){const people={};
-        const get=(n)=>{n=n||'Unassigned';return people[n]||(people[n]={w:0,c:0,t:0,assists:0,unload:[],hours:{},logs:[],now:[]})};
+        const get=(n)=>{n=n||'Unassigned';return people[n]||(people[n]={w:0,c:0,t:0,assists:0,helps:[],unload:[],hours:{},logs:[],now:[]})};
         thisShiftLogs(key).forEach(l=>{if(!logCounts(l))return;const s=get(l.unloader);
             if(l.type==='Wally')s.w++;else if(l.type==='CPU')s.c++;s.t++;
             s.hours[l.completionHour]=(s.hours[l.completionHour]||0)+1;s.logs.push(l);
             const u=logUnloadMs(l);if(u!==null)s.unload.push(u/STAT_MIN);
-            (l.assistants||[]).forEach(a=>{if(a&&a!=='Unassigned')get(a).assists++})});
+            (l.assistants||[]).forEach(a=>{if(a&&a!=='Unassigned')get(a).assists++});
+            helpersOf(l).forEach(h=>get(h.name).helps.push([l,h]))});
         const now=nowOrFrozen();
         occupiedDoors().forEach(([i,d])=>{if(!d.laborStart||!d.unloader||d.unloader==='Unassigned')return;
             const last=(d.assignments||[]).slice(-1)[0],since=last&&last.name===d.unloader&&last.start?last.start:d.laborStart;
-            get(d.unloader).now.push({door:i,m:Math.max(0,now-since)/STAT_MIN})});
+            get(d.unloader).now.push({door:i,m:Math.max(0,now-since)/STAT_MIN});
+            helpersOf(d).forEach(h=>{if(!h.end)get(h.name).now.push({door:i,m:helperMins(h,now),help:true})})});
         return people}
 
     // -- HOURLY -----------------------------------------------
@@ -129,13 +132,14 @@
 
     function logLine(l){const u=logUnloadMs(l);return statLine(`${fmtStatClock(l.end)} &middot; ${l.door?'Door '+l.door:'Manual'} &middot; ${statEsc(l.id)}`,u===null?'--':fmtIdleMins(u/STAT_MIN))}
     function calculateAndRenderStats(){const tb=byId('unloader-stats-body');if(!tb)return;
-        const rows=Object.entries(unloaderStatsThisShift()).sort((a,b)=>b[1].t-a[1].t||a[0].localeCompare(b[0]));
+        const rows=Object.entries(unloaderStatsThisShift()).sort((a,b)=>statCredit(b[1])-statCredit(a[1])||a[0].localeCompare(b[0]));
         setStatHtml(tb,rows.length?rows.map(([n,s])=>{const avg=statAvg(s.unload);
-            return statRow('unloader',n,[statEsc(n)+s.now.map(x=>`<div class="stat-sub live">Door ${x.door} &middot; ${fmtLiveMins(x.m)}</div>`).join(''),s.w,s.c,s.t,avg===null?'--':fmtIdleMins(avg)],()=>{
+            return statRow('unloader',n,[statEsc(n)+s.now.map(x=>`<div class="stat-sub live">${x.help?'Helping door':'Door'} ${x.door} &middot; ${fmtLiveMins(x.m)}</div>`).join(''),s.w,s.c,s.t+(s.helps.length?`<div class="stat-sub">${fmtCredit(s.helps.length)} help</div>`:''),avg===null?'--':fmtIdleMins(avg)],()=>{
                 const hrs=Object.keys(s.hours).sort((a,b)=>a-b).map(k=>`<span class="log-tag">${getHourText(parseInt(k))}: ${s.hours[k]}</span>`).join('');
                 return(hrs?`<div class="log-tags-row">${hrs}</div>`:'')
                     +(s.unload.length?statLine('Fastest / longest unload',fmtIdleMins(Math.min(...s.unload))+' / '+fmtIdleMins(Math.max(...s.unload))):'')
-                    +(s.assists?statLine('Helped on',s.assists+' more'):'')
+                    +(s.assists?statLine('Swapped off',s.assists+' trailer'+(s.assists===1?'':'s')):'')
+                    +s.helps.map(([l,h])=>statLine(`Helped &middot; ${l.door?'Door '+l.door:'Manual'} &middot; ${statEsc(l.id)}`,fmtIdleMins(helperMins(h)))).join('')
                     +(s.logs.map(logLine).join('')||'<div class="stat-sub">Nothing finished yet.</div>')})}).join(''):statEmpty(5,'Nothing unloaded yet this shift.'))}
 
     function calculateAndRenderHourlyStats(){const tb=byId('hourly-stats-body');if(!tb)return;const st=hourlyStatsThisShift(),start=getShiftTimeWindows().shiftStart.getTime(),cur=st.rows.find(r=>r.live);

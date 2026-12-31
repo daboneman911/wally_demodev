@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.click('#door-grid [data-door=\"12\"]')
     s.check('active header', (pg.inner_text('#detail-door-title'), pg.inner_text('#detail-door-sub')), ('Unloading', 'Wally 5589 \u00b7 0m'))
     pg.click('#active-detail-modal .sheet-opts-btn')
-    s.check('active rows', rows(), ['notes', 'edit', 'move', 'history'])
+    s.check('active rows', rows(), ['notes', 'edit', 'move', 'helpers', 'history'])
     pg.click('#opt-notes'); pg.fill('#note-text', 'All loose'); pg.click('#note-modal >> text=Save')
     s.check('note saved, back on the door', (pg.evaluate("()=>getNoteObj('5589').text"), shown('active-detail-modal')), ('All loose', True))
     pg.click('#active-detail-modal .sheet-opts-btn'); pg.click('#opt-edit')

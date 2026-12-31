@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.evaluate(STUB); pg.evaluate("()=>exportLogsPDF()")
     pdf = pg.evaluate("()=>pdf"); t = pdf['tables']
     s.check('summary', 'Unloaded: 2   Avg unload: 28m   Avg idle: 15m   Avg dwell: 10m' in pdf['text'], True)
-    s.check('unloaders', sorted(t['Unloaders']), sorted([[ann, '1', '0', '1', '30m'], [bob, '1', '0', '1', '26m']]))
+    s.check('unloaders', sorted(t['Unloaders']), sorted([[ann, '1', '0', '1', '', '30m'], [bob, '1', '0', '1', '', '26m']]))
     s.check('hourly', t['Hourly Breakdown'], [['1st hour', '1', '0', '1', '30m'], ['2nd hour', '1', '0', '1', '26m']])
     s.check('idle', t['Idle Time'], [['Door 9', '1', '15m', '15m', '15m']])
     s.check('dwell', t['Dwell Time'], [['Door 9', '1 of 2', '10m', '10m', '10m']])

@@ -15,7 +15,7 @@
             const working=d.status==='active'&&hasUnloader(d),min=since(working?(d.laborStart||d.start):d.start);
             const state=working?dwellState(min):'staged';
             return{state,min,type:d.type,note:d.type==='Wally'&&noteHasContent(d.id),
-                title:d.type==='Wally'?'Wally '+d.id:d.id,sub:working?d.unloader:'No unloader',
+                title:d.type==='Wally'?'Wally '+d.id:d.id,sub:working?(helpersOf(d).length>1?d.unloader+' +'+helpersOf(d).length:withHelpers(d)):'No unloader',
                 tag:{staged:d.status==='staged'?'Staged':'Waiting',warn:'Over 45m',crit:'Critical'}[state]||'',
                 icon:{staged:'pause',warn:'warning',crit:'warning'}[state]}}
         if(d.unavailable)return{state:'off',title:'Unavailable',sub:'Tap to reopen',icon:'prohibit'};

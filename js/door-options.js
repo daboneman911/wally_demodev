@@ -24,7 +24,7 @@
         optionsDoor=n;const d=doors[n],inUse=d.status!=='empty',type=inUse?d.type:currentType;
         setSheetDoor('door-options',n);
         const show=(id,on)=>{byId(id).style.display=on?'':'none'};
-        show('opt-notes',type==='Wally'&&!d.unavailable);show('opt-edit',inUse);show('opt-move',inUse);show('opt-unavailable',!inUse);
+        show('opt-notes',type==='Wally'&&!d.unavailable);show('opt-edit',inUse);show('opt-move',inUse);show('opt-helpers',inUse&&hasUnloader(d));byId('opt-helpers-sub').textContent=helperNames(d)||'Someone else on this trailer';show('opt-unavailable',!inUse);
         const note=inUse?getNoteObj(d.id):collectOnboardNoteFields();
         byId('opt-notes-sub').textContent=(note&&noteSummary(note))||'Tags and a short note';
         byId('opt-move-title').textContent=type==='CPU'?'Move trailer':'Move or mark incomplete';
@@ -48,6 +48,6 @@
         setSheetDoor('door-history',optionsDoor,rows.length+' trailer'+(rows.length===1?'':'s')+' tonight');
         byId('door-history-list').innerHTML=rows.map(l=>{
             const u=logUnloadMs(l),label=l.status==='incomplete'?'Incomplete':l.status==='moved'?'Moved':u?Math.round(u/60000)+'m':'\u2013';
-            return`<div class="detail-row"><span class="opt-text"><b>${escHTML(l.type+' '+l.id)}</b><small>${escHTML(l.unloader||'Unassigned')} \u00b7 ${t(l.start)} \u2013 ${t(l.end)}</small></span><span class="detail-value">${label}</span></div>`}).join('')
+            return`<div class="detail-row"><span class="opt-text"><b>${escHTML(l.type+' '+l.id)}</b><small>${escHTML(withHelpers(l))} \u00b7 ${t(l.start)} \u2013 ${t(l.end)}</small></span><span class="detail-value">${label}</span></div>`}).join('')
             ||'<div class="detail-row"><span class="detail-label">Nothing finished on this door tonight.</span></div>';
         closeModal('door-options-modal');byId('door-history-modal').style.display='flex'}

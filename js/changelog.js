@@ -2,6 +2,16 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v8.4:
+- Helpers: tap a door with an unloader, then Helpers, to add anyone who is
+  helping. Tap Done when they leave, or the trash can if it was a mistake.
+  You can also add one afterwards by editing the log.
+- The unloader keeps the completion. Each helper gets half a credit, shown
+  as "+\u00bd help" in Unloader Statistics. Trailer totals do not change.
+- Fix: a start time set for later, like 8:00 PM entered at 7:32, was saved
+  as the night before and made the trailer look 24 hours long.
+- The last volume, hours and PPH now go to the spreadsheet by themselves
+  when the shift ends.
 v8.3:
 - Open doors now show just OPEN and the idle minutes.
 - New row under the totals: average unload time for Wallies, for CPUs,
