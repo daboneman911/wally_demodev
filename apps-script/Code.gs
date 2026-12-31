@@ -1,7 +1,11 @@
 // ============================================================
-// WALLY DASHBOARD — APPS SCRIPT v6.23
+// WALLY DASHBOARD — APPS SCRIPT v6.24
 // ============================================================
-// CHANGES IN THIS VERSION (v6.23):
+// CHANGES IN THIS VERSION (v6.24):
+//
+// [CHANGE] KPI Dashboard lists Wallies, CPUs, then Overall (both added together).
+//
+// INHERITED FROM v6.23:
 //
 // [NEW] KPI Dashboard rebuilt (buildKpi): team numbers against the 30 days before, staff
 //   ranked by a score of speed and output, speed week by week, then month and all time.
@@ -1344,14 +1348,14 @@ function buildKpi(all, skipDate, today, monthStats, allTimeStats) {
   // ── Team ──
   add(["TEAM: LAST " + KPI_DAYS + " DAYS"], "title");
   add(["Measure", "", "Now", "Before", "Change"], "head");
-  [["Trailers per shift", avg(T.n, T.shifts), avg(B.n, B.shifts), 1],
-   ["Wallies per shift", avg(T.w, T.shifts), avg(B.w, B.shifts), 0],
+  [["Wallies per shift", avg(T.w, T.shifts), avg(B.w, B.shifts), 0],
    ["CPUs per shift", avg(T.c, T.shifts), avg(B.c, B.shifts), 0],
+   ["Overall per shift", avg(T.n, T.shifts), avg(B.n, B.shifts), 1],
    ["Avg Wally (min)", avg(T.wt, T.wn), avg(B.wt, B.wn), -1],
    ["Avg CPU (min)", avg(T.ct, T.cn), avg(B.ct, B.cn), -1],
    ["Avg idle between trailers (min)", avg(T.idle, T.gaps), avg(B.idle, B.gaps), -1]
   ].forEach(function(m) { change(add([m[0], "", tenth(m[1]), tenth(m[2]), ""]), 5, m[1], m[2], m[3], "%"); });
-  add(["Before = the " + KPI_DAYS + " days before that. Green is better, red is worse."], "note");
+  add(["Before = the " + KPI_DAYS + " days before that. Overall = Wallies + CPUs. Green is better, red is worse."], "note");
   add([]);
 
   // ── Top staff ──
@@ -1359,18 +1363,18 @@ function buildKpi(all, skipDate, today, monthStats, allTimeStats) {
     .filter(function(p) { return p.score !== null; })
     .sort(function(a, b) { return b.score - a.score || b.n - a.n; });
   add(["TOP STAFF: LAST " + KPI_DAYS + " DAYS"], "title");
-  add(["Rank", "Unloader", "Score", "Speed", "Output", "Trailers", "Wallies", "CPUs", "Helped", "Per Shift", "Avg Wally (m)", "Avg CPU (m)", "Score Change"], "head");
+  add(["Rank", "Unloader", "Score", "Speed", "Output", "Wallies", "CPUs", "Overall", "Helped", "Overall / Shift", "Avg Wally (m)", "Avg CPU (m)", "Score Change"], "head");
   var first = grid.length + 1;
   ranked.forEach(function(p, i) {
     var old = before.people["p:" + p.name], was = old ? scoreOf(old) : null;
     var row = add([i + 1, p.name, Math.round(p.score), Math.round(speedOf(p)), Math.round(100 * p.earned / p.shifts / baseOutput),
-      p.n, p.w, p.c, p.helped || "", tenth(p.n / p.shifts), whole(avg(p.wt, p.wn)), whole(avg(p.ct, p.cn)), "new"], i < 3 ? "top" : "");
+      p.w, p.c, p.n, p.helped || "", tenth(p.n / p.shifts), whole(avg(p.wt, p.wn)), whole(avg(p.ct, p.cn)), "new"], i < 3 ? "top" : "");
     if (was !== null) change(row, 13, p.score, was, 1, "");
   });
   if (ranked.length) marks.push({kind: "scale", row: first, col: 3, rows: ranked.length, cols: 3});
-  else add(["", "Nobody has " + KPI_MIN_TRAILERS + " trailers yet."]);
+  else add(["", "Nobody has " + KPI_MIN_TRAILERS + " overall yet."]);
   add(["Score is half speed, half output. 100 is the team average. Speed compares each trailer with its usual time (CPUs by account). Output is work finished per shift; a help counts half."], "note");
-  add(["Needs " + KPI_MIN_TRAILERS + " trailers. A shift still running is added when it ends."], "note");
+  add(["Needs " + KPI_MIN_TRAILERS + " overall (Wallies + CPUs). A shift still running is added when it ends."], "note");
   add([]);
 
   // ── Speed by week ──
@@ -1397,11 +1401,11 @@ function buildKpi(all, skipDate, today, monthStats, allTimeStats) {
   add([]);
 
   // ── Totals ──
-  add(["TOTALS"], "title");
-  add(["", "Unloader", "This Month", "All Time", "Wallies", "CPUs", "Avg Wally (m)", "Avg CPU (m)", "Helped"], "head");
+  add(["TOTALS: ALL TIME"], "title");
+  add(["", "Unloader", "Wallies", "CPUs", "Overall", "This Month", "Avg Wally (m)", "Avg CPU (m)", "Helped"], "head");
   Object.keys(allTimeStats).sort(function(a, b) { return allTimeStats[b].total - allTimeStats[a].total || a.localeCompare(b); }).forEach(function(n) {
     var a = allTimeStats[n];
-    add(["", n, monthStats[n] ? monthStats[n].total : "", a.total, a.wally, a.cpu, whole(avg(a.wallyTime, a.wallyTimed)), whole(avg(a.cpuTime, a.cpuTimed)), a.helped || ""]);
+    add(["", n, a.wally, a.cpu, a.total, monthStats[n] ? monthStats[n].total : "", whole(avg(a.wallyTime, a.wallyTimed)), whole(avg(a.cpuTime, a.cpuTimed)), a.helped || ""]);
   });
   return {grid: grid, marks: marks};
 }
