@@ -7,6 +7,7 @@
         const payload={
             stage:stage,door:logEntry.door,id:logEntry.id,account:logEntry.account,
             type:logEntry.type,unloader:logEntry.unloader,assistants:logEntry.assistants||[],
+            helpers:helpersOf(logEntry).map(h=>({name:h.name,minutes:Math.round(helperMins(h,Date.now()))})),
             start:logEntry.start,laborStart:logEntry.laborStart||null,end:logEntry.end,
             dateKey:logEntry.dateKey,durationMinutes:logEntry.durationMinutes,
             unloadDurationMinutes:logEntry.unloadDurationMinutes||null,

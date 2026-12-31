@@ -1,5 +1,13 @@
 # Changelog
 
+### [8.4] - 2026-12-30
+
+**Helpers.** `js/helpers.js` (new). `helpers: [{name,start,end}]` lives on a door and its log, separate from `assistants` (swapped-out unloaders, no credit). Each help on a counted trailer is worth `HELPER_CREDIT` (0.5), used for the order and the "+½ help" line in Unloader Statistics. Completions, averages and totals are unchanged.
+
+**Start time fix.** `confirmArrival()` moved any future start time back a day, so 20:00 entered at 19:32 made the trailer 24 hours long. It now goes back only when more than 12 hours ahead, and a finish before the start is clamped.
+
+**Sheet, `Code.gs` v6.21.** Helpers columns V-W and a Helped column; `SHIFT_END` sends volume, hours and PPH; empty shifts are not logged; averages skip impossible times; one Shift Log row per shift; pre-7.29 names count as the current ones; timeline order, trend text and missing headers fixed. `fixOldRows()` is a one-time cleanup that copies the tab first.
+
 ### [8.3] - 2026-12-30
 
 **Dashboard.** `updateAverages()` fills the new `.avg-row` (counted, timed unloads by type, plus average idle), replacing the Avg idle pill. `renderNowBar()` counts open doors, Wallies and CPUs at the doors; staged count, unavailable do not. Open cards lose the ring, tag and subtitle.

@@ -326,6 +326,8 @@
         .log-door-chip{border-radius:11px}
         .filter-clear{border:none;border-radius:9px;background:#fff;color:var(--text-main);font-family:inherit;font-size:13px;font-weight:800;padding:7px 13px;cursor:pointer}
 
+        .helper-row{cursor:pointer}.helper-row:active{background:var(--border-light)}.helper-row .detail-value{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+        .helper-btns{display:flex;align-items:center;gap:8px}
         .move-note{margin:10px 4px 0;font-size:13px;line-height:1.45;color:var(--text-sub)}
         .sheet-search{margin-top:14px}
         .sheet-search .btn-primary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

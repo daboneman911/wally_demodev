@@ -24,12 +24,12 @@
     const PPH_STALE_MS=75*60*1000;
 
     // Mirrors the DOP tab's UNLOAD tile (unload-role hours only, active + cut).
-    function getUnloadHours(){
+    function getUnloadHours(at){
         if(typeof hoursState==='undefined'||!hoursState||!Array.isArray(hoursState.employees))return 0;
         if(!hoursState.shiftStarted||!hoursState.shiftStartTime)return 0;
         return hoursState.employees
             .filter(e=>(e.status==='active'||e.status==='cut')&&e.role==='unload')
-            .reduce((s,e)=>s+htCalcHours(e),0);
+            .reduce((s,e)=>s+htCalcHours(e,at),0);
     }
     function updateNameplateHours(){
         const hEl=byId('nameplate-hours-val'),pEl=byId('nameplate-pph-val');if(!hEl||!pEl)return;
@@ -240,8 +240,9 @@
             for(let i=DOORS_START;i<=DOORS_END;i++){
                 const d=doors[i];
                 if(d.status==='active'||d.status==='staged'){
+                    d.start=Math.min(d.start,now);if(d.laborStart)d.laborStart=Math.min(d.laborStart,now);
                     const logEntry={door:i,id:d.id,account:d.account||'',type:d.type,
-                        unloader:d.unloader||'Unassigned',assistants:[],
+                        unloader:d.unloader||'Unassigned',assistants:[],helpers:closedHelpers(d,now,d.unloader),
                         start:d.start,laborStart:d.laborStart||d.start,end:now,
                         dateKey:dateKeyFromTs(now),duration:now-d.start,
                         durationMinutes:Math.round((now-d.start)/60000),
@@ -263,7 +264,9 @@
         const incompleteN=endLogs.filter(l=>l.status==='incomplete').length;
         // shiftDate is the shift day (the evening it began), not the calendar date at End --
         // a shift ended after midnight was being filed under the next day in Shift Log.
-        queuePayload({dataType:'SHIFT_END',shiftDate:key,endTime:now,
+        // The last volume entered, with the hours and PPH it was measured at.
+        const vol=latestPphEntry()||{};
+        queuePayload({dataType:'SHIFT_END',volume:vol.volume||null,volumeHours:vol.hrs||null,pph:vol.pph||null,unloadHours:Math.round(getUnloadHours(now)*100)/100,pphTarget:PPH_TARGET,shiftDate:key,endTime:now,
             shiftStart:getShiftStartTime(),totalWallies:completedW,totalCPUs:completedC,
             totalIncomplete:incompleteN,baysClosedNow:closedCount,keepBays});
         processWebhookQueue();
