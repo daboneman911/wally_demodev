@@ -1,5 +1,9 @@
 # Changelog
 
+### [Sheet 6.24] - 2026-12-30
+
+`Code.gs` only. KPI Dashboard lists Wallies, CPUs, then Overall (their sum) in the team, staff and totals tables, replacing "Trailers".
+
 ### [Sheet 6.23] - 2026-12-30
 
 `Code.gs` only, no app change. **KPI Dashboard rebuilt** (`buildKpi`, `writeKpi`): team numbers against the 30 days before; staff ranked by a score of half speed, half output, with each trailer weighed by its usual time; speed by week instead of all-time weekday averages; month and all-time totals. The shift in progress is left out of scores. **Fix:** a `NEW_SHIFT` row made `updateDashboards()` skip every earlier row, which emptied the month and all-time tables until the first finish.
