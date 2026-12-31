@@ -10,10 +10,10 @@
     const PASSCODE_KEY='ps9_sheet_passcode',PASSCODE_MIN=6;
     let sheetSearchSeq=0;
     const sheetPasscode=()=>localStorage.getItem(PASSCODE_KEY)||'';
-    async function lookupSheet(q){
+    async function lookupSheet(q,more){
         let data;
         try{
-            const r=await fetch(WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'LOOKUP'+JSON.stringify({q,passcode:sheetPasscode()})});
+            const r=await fetch(WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'LOOKUP'+JSON.stringify({q,...more,passcode:sheetPasscode()})});
             data=await r.json()}
         catch(e){return{error:'Could not reach the spreadsheet. Check your signal and try again.'}}
         if(data&&data.lookup!==true)return{error:'The spreadsheet script needs its update before it can be searched.'};
@@ -47,4 +47,4 @@
         const inp=byId('sheet-passcode'),v=inp.value.trim();
         if(v&&v.length<PASSCODE_MIN)return alert('Use at least '+PASSCODE_MIN+' characters.');
         if(v)localStorage.setItem(PASSCODE_KEY,v);else localStorage.removeItem(PASSCODE_KEY);
-        inp.value='';inp.blur();byId('sheet-search').dataset.q='';renderSheetSettings();showSaveToast()}
+        inp.value='';inp.blur();byId('sheet-search').dataset.q='';renderSheetSettings();localStorage.removeItem(USUAL_KEY);loadUsual();showSaveToast()}

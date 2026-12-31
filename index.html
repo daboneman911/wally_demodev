@@ -401,8 +401,9 @@
     <div id="wally-inputs"><div class="modal-field-group"><label class="modal-field-label">Wally Number</label><input type="text" id="input-wally-id" class="form-input input-big" placeholder="e.g. 5589" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'');updateOnboardingNotePreview(this.value)"></div>
     <div id="onboarding-note-preview" style="display:none;"></div></div>
     <div id="cpu-inputs" style="display:none;"><div class="modal-field-group"><label class="modal-field-label">Trailer Number</label><input type="text" id="input-trailer-id" class="form-input input-big" placeholder="e.g. MTRZ123456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div>
-    <div class="modal-field-group"><label class="modal-field-label">Account Number</label><input type="text" id="input-account-id" class="form-input" placeholder="e.g. ACCT456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="modal-field-group"><label class="modal-field-label">Account Number</label><input type="text" id="input-account-id" class="form-input" placeholder="e.g. ACCT456" autocapitalize="characters" oninput="this.value=this.value.toUpperCase();renderUsualHint()"></div>
     </div>
+    <p class="usual-hint" id="usual-hint" style="display:none;"></p>
     <div class="field-row"><div class="modal-field-group"><label class="modal-field-label">Unloader</label><select id="select-unloader" class="form-input" onchange="checkCustomUnloader(this)"><option value="" selected>Unassigned</option></select><input type="text" id="input-custom-unloader" class="form-input" placeholder="Enter Name" autocapitalize="words" style="display:none;margin-top:10px;"></div>
     <div class="modal-field-group"><label class="modal-field-label">Start Time</label><input type="time" id="input-onboard-time" class="form-input"></div>
     </div>
@@ -644,6 +645,7 @@
 <script src="js/logstats.js"></script>
 <script src="js/doors.js"></script>
 <script src="js/door-options.js"></script>
+<script src="js/usual.js"></script>
 <script src="js/helpers.js"></script>
 <script src="js/door-grid.js"></script>
 <script src="js/sheet-search.js"></script>

@@ -14,7 +14,7 @@
 // VERSION here would leave every phone running the old cached build, so the two move
 // together -- see the release checklist in CHANGELOG.md.
 
-const VERSION = '8.4';
+const VERSION = '8.5';
 const CACHE = 'wally-' + VERSION;
 
 // A launch asks for './' or './index.html' depending on how it was opened, so both
@@ -28,7 +28,7 @@ const APP_FILES = [
     './js/core.js', './js/offline.js', './js/changelog.js', './js/webhook.js',
     './js/calculator.js', './js/notes.js', './js/shift.js', './js/settings.js',
     './js/roster.js', './js/observations.js', './js/checklist.js', './js/schedule.js',
-    './js/cpu-data.js', './js/logstats.js', './js/doors.js', './js/door-options.js', './js/helpers.js', './js/door-grid.js', './js/sheet-search.js',
+    './js/cpu-data.js', './js/logstats.js', './js/doors.js', './js/door-options.js', './js/usual.js', './js/helpers.js', './js/door-grid.js', './js/sheet-search.js',
     './js/boot.js', './js/hours.js'
 ];
 
