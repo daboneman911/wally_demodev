@@ -1,5 +1,11 @@
 # Changelog
 
+### [8.3] - 2026-12-30
+
+**Dashboard.** `updateAverages()` fills the new `.avg-row` (counted, timed unloads by type, plus average idle), replacing the Avg idle pill. `renderNowBar()` counts open doors, Wallies and CPUs at the doors; staged count, unavailable do not. Open cards lose the ring, tag and subtitle.
+
+**Move menu.** For a CPU, `Off the Wall` replaces `Incomplete`: status `moved`, no completion hour, so no total, average or sheet stat counts it. Wallies keep Incomplete. Moved and incomplete rows sent to the sheet now include labor start, dwell and idle minutes.
+
 ### [8.2] - 2026-12-30
 
 Open doors (states `open` and `idle`) get `is-open`: dashed outline, unfilled header in the door color, large OPEN. A filled header now always means the door is taken or unavailable.

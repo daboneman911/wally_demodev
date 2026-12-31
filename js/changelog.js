@@ -2,6 +2,14 @@
 // Loaded as a classic script from index.html; all files share one global scope.
 
     const CHANGELOG=`
+v8.3:
+- Open doors now show just OPEN and the idle minutes.
+- New row under the totals: average unload time for Wallies, for CPUs,
+  and average idle.
+- New bar under the doors: how many are open, and how many Wallies and
+  CPUs are at the doors right now.
+- CPUs: the Move menu has Off the Wall in place of Incomplete. The
+  trailer stays in Logs as moved and does not count toward totals.
 v8.2:
 - Open doors are easier to spot. A door with a trailer has a solid color
   header. An open door is just an outline with a large OPEN on it, and

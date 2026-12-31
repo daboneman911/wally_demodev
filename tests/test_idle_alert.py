@@ -1,7 +1,7 @@
 """Dashboard idle timers (v7.25).
 
 1. An empty door shows its idle time (completion -> now) in a readable timer.
-2. Past 10 minutes during a running shift: yellow card with the word Idle; just under, not yet.
+2. Past 10 minutes during a running shift: yellow card; just under, not yet.
 3. Works on every door 9-16.
 4. "Avg idle Xm" next to Open Bays: average of this shift's completed gaps, red over 10.
 5. After End Shift: no red alerts and no average label.
@@ -24,8 +24,8 @@ def onboard(pg, door, wid):
 
 def timer(pg, door):
     return pg.evaluate("""(d)=>{const b=document.querySelector(`#door-grid [data-door="${d}"]`);
-        if(!b)return null;const t=b.querySelector('.door-ring em');
-        return {text:t?t.textContent:null,red:b.classList.contains('st-idle'),ring:/Idle/.test((b.querySelector('.door-tag')||{}).textContent)}}""", door)
+        if(!b)return null;const t=b.querySelector('.open-min');
+        return {text:t?t.textContent:null,red:b.classList.contains('st-idle'),ring:/Idle too long/.test(b.getAttribute('aria-label'))}}""", door)
 
 
 with sync_playwright() as p:
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>renderDashboard()")
     lbl = pg.evaluate("()=>byId('open-bays-avg-idle').textContent")
     red = pg.evaluate("()=>byId('open-bays-avg-idle').classList.contains('alert')")
-    good = lbl0 == '' and 'Avg idle 40m' in lbl and red
+    good = lbl0 == '--' and lbl == '40m' and red
     ok &= good
     print(f"4. no average before any gap ('{lbl0}'); after a 40m gap: '{lbl}', red: {good}")
 
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>renderDashboard()")
     reds = pg.evaluate("()=>document.querySelectorAll('#door-grid .st-idle').length")
     lbl = pg.inner_text('#open-bays-avg-idle')
-    good = reds == 0 and lbl == ''
+    good = reds == 0 and lbl == '--'
     ok &= good
     print(f"5. after End Shift: {reds} red alerts, label '{lbl}': {good}")
 
