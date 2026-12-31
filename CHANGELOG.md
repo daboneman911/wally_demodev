@@ -1,5 +1,9 @@
 # Changelog
 
+### [8.2] - 2026-12-30
+
+Open doors (states `open` and `idle`) get `is-open`: dashed outline, unfilled header in the door color, large OPEN. A filled header now always means the door is taken or unavailable.
+
 ### [8.1] - 2026-12-28
 
 Door-number colors restored. `door-N` classes set `--d`, used by the card header, type chip and window tile. The `st-*` classes keep the state color for ring, tag, tint and border. An unavailable door is gray throughout.

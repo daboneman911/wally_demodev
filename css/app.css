@@ -98,6 +98,12 @@
         .door-head{display:flex;align-items:center;justify-content:space-between;width:100%;height:26px;flex-shrink:0;padding:0 7px 0 11px;background:var(--d);color:#fff}
         .door-head b{font-size:13.5px;font-weight:700;letter-spacing:0.2px;text-transform:uppercase}
         .st-off .door-head{background:repeating-linear-gradient(135deg,#64748b 0 6px,#526077 6px 12px)}
+        /* open: hollow, so it cannot be mistaken for a door with a trailer */
+        .door-card.is-open{border:2px dashed var(--d);box-shadow:none}
+        .door-card.is-open.st-idle{border-color:#d97706}
+        .is-open .door-head{background:#fff;color:var(--d)}
+        .is-open .door-text b{font-size:23px;font-weight:800;line-height:1.05;letter-spacing:0.3px;text-transform:uppercase}
+        .st-open .door-ring i{font-size:20px;color:var(--d)}
         .door-type{padding:1px 7px;border-radius:6px;background:#fff;color:var(--d);font-style:normal;font-size:11px;font-weight:800;line-height:16px}
         .door-body{flex:1;display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:5px 8px 5px 9px}
         .door-ring{position:relative;width:46px;height:46px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--cd,var(--c))}
