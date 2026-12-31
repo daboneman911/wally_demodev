@@ -448,6 +448,7 @@ function writeShiftEnd(ss, payload) {
 // before, so Duration, DwellMins and Unload Duration came out 24 hours too long.
 //   1440 or more:  24 hours is taken off, which gives the real minutes.
 //   1200 to 1439:  finished before its own start time; the real length is unknown, so blank.
+// Only completed trailers: an incomplete one really can sit at a door all weekend.
 // Rows still "active" or "staged" after two days never got a finish: marked "unfinished".
 function fixOldRows() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sheet = ss.getSheetByName("Wally Tracker");
@@ -462,10 +463,10 @@ function fixOldRows() {
   for (var r = 0; r < n; r++) {
     var row = data[r];
     if (row[2] !== "Wally" && row[2] !== "CPU") continue;
-    [8, 18, 20].forEach(function(c) {
+    if (row[13] === "completed") [8, 18, 20].forEach(function(c) {
       var v = parseFloat(row[c]);
       if (!(v >= 1200)) return;
-      var fixed = v >= 1440 ? v - 1440 : "";
+      var fixed = v >= 1440 ? v % 1440 : "";
       sheet.getRange(r + 2, c + 1).setValue(fixed);
       if (fixed === "") counts.blanked++; else counts.corrected++;
     });

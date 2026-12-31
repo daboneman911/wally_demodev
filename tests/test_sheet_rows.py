@@ -25,7 +25,7 @@ const post=o=>JSON.parse(doPost({postData:{contents:JSON.stringify(o)}})),at=(d,
 const OLD=["Date","Door","Type","ID","Account","Unloader","Start Time","End Time","Duration (Mins)","Completion Hour","CPU Options","Duplicate","Manual","Status","Move Dest","Shift Start","Log ID"];
 const row=(d,t,id,who,s,e,dur,st,dw,un)=>[d,9,t,id,'',who,s,e,dur,1,'','No','No',st,'','20:00','L'+id,s,dw,'',un];
 sheets['Wally Tracker']=mk('Wally Tracker',[OLD,row('2026-12-01','Wally','A','Ann','20:15','22:36',1581,'completed',0,1581),row('2026-12-01','CPU','B','Ann','20:00','19:32',1412,'completed',1412,1412),
-  row('2026-12-01','Wally','C','Ann','20:00','21:00',60,'completed',0,60),row('2026-12-01','Wally','D','Bob','20:00','','','active','','')]);
+  row('2026-12-01','Wally','C','Ann','20:00','21:00',60,'completed',0,60),row('2026-12-01','Wally','D','Bob','20:00','','','active','',''),row('2026-12-01','CPU','E','Bob','22:18','20:06',4189,'incomplete','',4189)]);
 sheets['PPH Submissions']=mk('PPH Submissions',[['Date','Volume','Hours','PPH','+/-']]);
 out.fix=fixOldRows();const T=sheets['Wally Tracker'].v;out.rows=T.slice(1).map(r=>[r[8],r[18],r[20],r[13]]);out.head=[T[0].length,T[0][17],T[0][21],T[0][22]];
 const bk=Object.values(sheets).find(s=>s.name.startsWith('Backup'));out.backup=[bk.hidden,bk.v[1][8],bk.v.length];out.again=fixOldRows();
@@ -45,9 +45,9 @@ def check(name, got, want):
     global ok; good = got == want; ok &= good
     print(f"{'ok  ' if good else 'BAD '} {name}: {got}" + ('' if good else f'  (want {want})'))
 g = o.get
-check('day taken off, unknown blanked, right ones untouched, stuck row marked', g('rows'), [[141, 0, 141, 'completed'], ['', '', '', 'completed'], [60, 0, 60, 'completed'], ['', '', '', 'unfinished']])
+check('day taken off, unknown blanked, right ones and weekend leftovers untouched, stuck row marked', g('rows'), [[141, 0, 141, 'completed'], ['', '', '', 'completed'], [60, 0, 60, 'completed'], ['', '', '', 'unfinished'], [4189, '', 4189, 'incomplete']])
 check('counts', g('fix'), {'corrected': 2, 'blanked': 3, 'unfinished': 1})
-check('hidden backup has the old values', g('backup'), [True, 1581, 5])
+check('hidden backup has the old values', g('backup'), [True, 1581, 6])
 check('second run changes nothing', g('again'), {'corrected': 0, 'blanked': 0, 'unfinished': 0})
 check('headers filled in', g('head'), [23, 'Labor Start', 'Helpers', 'Helper Mins'])
 check('helper columns', (g('ok'), g('helpers')), (True, ['Bob, Cy', '12, 5']))

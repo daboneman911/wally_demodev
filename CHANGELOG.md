@@ -6,7 +6,7 @@
 
 **Start time fix.** `confirmArrival()` moved any future start time back a day, so 20:00 entered at 19:32 made the trailer 24 hours long. It now goes back only when more than 12 hours ahead, and a finish before the start is clamped.
 
-**Sheet, `Code.gs` v6.21.** Helpers columns V-W and a Helped column; `SHIFT_END` sends volume, hours and PPH; empty shifts are not logged; averages skip impossible times; one Shift Log row per shift; pre-7.29 names count as the current ones; timeline order, trend text and missing headers fixed. `fixOldRows()` is a one-time cleanup that copies the tab first.
+**Sheet, `Code.gs` v6.21.** Helpers columns V-W and a Helped column; `SHIFT_END` sends volume, hours and PPH; empty shifts are not logged; averages skip impossible times; one Shift Log row per shift; pre-7.29 names count as the current ones; timeline order, trend text and missing headers fixed. `fixOldRows()` is a one-time cleanup that copies the tab first and changes times only on completed rows.
 
 ### [8.3] - 2026-12-30
 
